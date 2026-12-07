@@ -319,6 +319,7 @@ footer ul{margin:8px 0 0;padding-left:15px}
   font-size:12px;cursor:pointer;line-height:1;
 }
 .sheet .dp{padding:4px 2px 0}
+.sheet .dp-hd{padding-right:34px}
 
 /* ---------- loading / error ---------- */
 .err{padding:12px 14px;border-radius:10px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#ffc9c9;font-size:12.5px}
@@ -343,6 +344,7 @@ footer ul{margin:8px 0 0;padding-left:15px}
   h1{font-size:14.5px;white-space:normal}
   h1 small{font-size:9.5px}
   .mark{width:30px;height:30px;font-size:15px}
+  .stamp span{display:none}
   .ov{padding:8px 10px;gap:6px 10px}
   .ov-date{font-size:11px}
   .ov-date b{font-size:14px}
