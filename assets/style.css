@@ -30,7 +30,7 @@ body{
   line-height:1.4;
   padding-bottom:40px;
 }
-.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+.wrap{max-width:1360px;margin:0 auto;padding:0 18px}
 a{color:var(--accent)}
 button{font-family:inherit}
 
@@ -174,7 +174,7 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
 .cell.nodata{cursor:pointer}
 
 .ctop{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:14px;min-width:0}
-.dn{font-size:13px;font-weight:900;color:var(--txt-2);line-height:1;font-variant-numeric:tabular-nums}
+.dn{font-size:13.5px;font-weight:900;color:var(--txt-2);line-height:1;font-variant-numeric:tabular-nums}
 .dn.sun{color:#f87171}
 .dn.sat{color:#7dd3fc}
 .cell.today .dn{color:#d6f1ff}
@@ -193,11 +193,11 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
   height:26px;padding:0 6px;border-radius:6px;overflow:hidden;
   font-size:10.5px;font-weight:900;letter-spacing:.2px;line-height:1;
 }
-.pill .pl{display:flex;align-items:center;gap:4px;flex:0 0 auto;font-size:10px;letter-spacing:.6px}
+.pill .pl{display:flex;align-items:center;gap:4px;flex:0 0 auto;font-size:10.5px;letter-spacing:.6px}
 .pill .pd{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}
 .pill .pr{display:flex;gap:2px;overflow:hidden;flex:0 1 auto}
 .ptag{
-  font-size:8.5px;font-weight:900;letter-spacing:0;padding:0 3px;border-radius:3px;line-height:14px;
+  font-size:9px;font-weight:900;letter-spacing:0;padding:0 3px;border-radius:3px;line-height:14px;
   background:rgba(0,0,0,.24);white-space:nowrap;
 }
 .pill.open{background:linear-gradient(180deg,var(--open),var(--open-2));color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.18) inset}
