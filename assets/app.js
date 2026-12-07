@@ -73,6 +73,7 @@
         <div class="metric"><div class="k">최대 돌풍</div><div class="v">${ms(wind.gust_max)}<span>m/s</span></div></div>
         <div class="metric"><div class="k">최저 시정</div><div class="v">${vis(fog.min_visibility)}</div></div>
         <div class="metric"><div class="k">이슬점차 / 습도</div><div class="v">${num(fog.min_dewpoint_spread)}<span>℃ · ${fog.max_humidity == null ? '—' : fog.max_humidity + '%'}</span></div></div>
+        <div class="metric"><div class="k">해무 지속 (이슬점차 기준)</div><div class="v">${fog.fog_hours || 0}<span>시간</span></div></div>
       </div>
       ${kma ? `<div class="tiny" style="margin-top:8px">기상청 해상예보 파고 ${num(kma.low)}~${num(kma.high)}m · 풍속 ${kma.wind_min ?? '—'}~${kma.wind_max ?? '—'}m/s</div>` : ''}
       <div class="reasons">${reasons(s.reasons)}</div>`;

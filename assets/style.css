@@ -256,3 +256,7 @@ footer ul{margin:0;padding-left:16px}
 .rw.fog{color:#7dd3fc;background:rgba(56,189,248,.13)}
 .rw.wind{color:#c4b5fd;background:rgba(167,139,250,.13)}
 .rw.wave{color:#93c5fd;background:rgba(59,130,246,.13)}
+
+/* 오늘 카드: 내용 하단 정렬 */
+.today-head{display:flex;flex-direction:column}
+.today-head .why{margin-top:auto}
