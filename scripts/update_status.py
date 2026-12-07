@@ -125,7 +125,12 @@ def get(url, *, params=None, timeout=45, retries=3, sleep=2.0, binary=False, hea
             )
             if r.status_code == 200:
                 return r.content if binary else r
-            last = f"HTTP {r.status_code}"
+            body = ""
+            try:
+                body = " ".join((r.text or "")[:300].split())
+            except Exception:  # noqa: BLE001
+                pass
+            last = f"HTTP {r.status_code} {body}".strip()
         except Exception as e:  # noqa: BLE001
             last = f"{type(e).__name__}: {e}"
         if i < retries - 1:
