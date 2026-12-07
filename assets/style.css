@@ -196,6 +196,7 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
 .pill .pd{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}
 .pill .pr{display:flex;gap:2px;overflow:hidden;flex:0 1 auto;min-width:0}
 .pill .pw{display:none;font-size:8.5px;font-weight:800;opacity:.92;font-variant-numeric:tabular-nums;letter-spacing:0;flex:0 0 auto;line-height:1}
+.pill .pw .pu{font-style:normal;opacity:.75;margin-left:1px}
 .ptag{
   font-size:9px;font-weight:900;letter-spacing:0;padding:0 3px;border-radius:3px;line-height:14px;
   background:rgba(0,0,0,.24);white-space:nowrap;flex:0 0 auto;
@@ -372,7 +373,8 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .fcb{font-size:7px;padding:0 2px;line-height:10px}
   .pills{gap:2px}
   .pill{height:20px;padding:0 4px;border-radius:5px;font-size:8.5px}
-  .pill .pw{display:inline}
+  .pill .pw{display:inline;font-size:8px}
+  .pill .pw .pu{display:none}
   .wv{display:none}
   .pill .pl{font-size:8px;letter-spacing:.2px;gap:2px}
   .pill .pd{width:4px;height:4px}
