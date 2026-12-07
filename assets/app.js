@@ -194,9 +194,10 @@
       + (rs.length > 2 ? `<span class="ptag more">+${rs.length - 2}</span>` : '');
     const slotKo = label === 'AM' ? '오전' : '오후';
     const title = `${slotKo} ${m.label}${rs.length ? ' · ' + rs.join('·') : ''}`;
+    const wv = s.wave && s.wave.high != null ? `<span class="pw">${meter(s.wave.high)}</span>` : '';
     return `<div class="pill ${cls}" title="${esc(title)}">
       <span class="pl"><i class="pd"></i>${label}</span>
-      <span class="pr">${tags}</span></div>`;
+      <span class="pr">${tags}</span>${wv}</div>`;
   }
 
   function cellHTML(iso, day) {
