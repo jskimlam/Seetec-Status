@@ -58,13 +58,13 @@
   }
 
   /* ------------------------------------------------ render: today */
-  function slotMetrics(s) {
+  function slotMetrics(s, dateISO) {
     const w = s.wave || {};
     const kma = s.kma_wave;
     const fog = s.fog || {};
     const wind = s.wind || {};
     const waveCell = w.high == null
-      ? `<div class="metric"><div class="k">파고</div><div class="v">발표 전</div></div>`
+      ? `<div class="metric"><div class="k">파고</div><div class="v">${(dateISO && dateISO < todayISO()) ? '자료 없음' : '발표 전'}</div></div>`
       : `<div class="metric"><div class="k">파고 최고${w.source ? ` · ${WAVE_SRC[w.source] || ''}` : ''}</div><div class="v">${meter(w.high)}</div></div>`;
     return `
       <div class="metrics">
@@ -110,7 +110,7 @@
           ${cur === slot ? '<span class="tag-now">현재</span>' : ''}
         </div>
         ${badge(s.status, true)}
-        ${slotMetrics(s)}
+        ${slotMetrics(s, day.date)}
       </div>`;
 
     host.innerHTML = `
@@ -164,13 +164,14 @@
         const fog = s.fog || {};
         const pct = w.high == null ? 0 : Math.min(100, (w.high / 4) * 100);
         const color = s.status === 'Closed' ? 'var(--closed)' : s.status === 'Caution' ? 'var(--caution)' : 'var(--open)';
-        const dots = (s.reasons || []).map(r => `<i class="mdot ${r === '해무' ? 'fog' : r === '강풍' ? 'wind' : r === '특보' ? 'adv' : ''}"></i>`).join('');
+        const why = (s.reasons || []).map(r => `<span class="rw ${REASON_CLS[r] || ''}">${r}</span>`).join('');
         return `<div class="fc-slot">
-            <div class="h"><span>${label}</span><span>${dots}</span></div>
+            <div class="h"><span>${label}</span></div>
             ${badge(s.status)}
             <div class="m"><span>파고</span><b>${w.high == null ? '—' : meter(w.high)}</b></div>
             <div class="m"><span>풍속</span><b>${ms(s.wind.max)}</b></div>
             <div class="bar"><i style="width:${pct}%;background:${color}"></i></div>
+            <div class="fc-why">${why}</div>
           </div>`;
       }).join('');
       return `<div class="card fc ${d.date === today ? 'is-today' : ''}" data-date="${d.date}">
@@ -291,8 +292,8 @@
           <tbody>
             <tr><th>종합 판정</th><td>${badge(a.status)}${diffFlag(a)}</td><td>${badge(p.status)}${diffFlag(p)}</td></tr>
             <tr><th>판정 사유</th><td>${reasons(a.reasons)}</td><td>${reasons(p.reasons)}</td></tr>
-            <tr><th>파고 (최고)</th><td class="num">${a.wave.high == null ? '발표 전' : `${num(a.wave.low)}~${meter(a.wave.high)}`}<span class="tiny"> ${WAVE_SRC[a.wave.source] || ''}</span></td>
-                <td class="num">${p.wave.high == null ? '발표 전' : `${num(p.wave.low)}~${meter(p.wave.high)}`}<span class="tiny"> ${WAVE_SRC[p.wave.source] || ''}</span></td></tr>
+            <tr><th>파고 (최고)</th><td class="num">${a.wave.high == null ? (iso < todayISO() ? '자료 없음' : '발표 전') : `${num(a.wave.low)}~${meter(a.wave.high)}`}<span class="tiny"> ${WAVE_SRC[a.wave.source] || ''}</span></td>
+                <td class="num">${p.wave.high == null ? (iso < todayISO() ? '자료 없음' : '발표 전') : `${num(p.wave.low)}~${meter(p.wave.high)}`}<span class="tiny"> ${WAVE_SRC[p.wave.source] || ''}</span></td></tr>
             ${kmaRow}${kmaWind}
             ${row('최대 풍속', s => `${ms(s.wind.max)}m/s`)}
             ${row('최대 돌풍', s => `${ms(s.wind.gust_max)}m/s`)}
