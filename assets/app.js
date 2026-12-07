@@ -186,14 +186,13 @@
 
   /* ------------------------------------------------ calendar */
   function slotPill(label, s) {
-    const m = (s && s.status) ? stat(s.status) : null;
-    const cls = m ? m.cls : 'none';
-    const tags = ((s && s.reasons) || []).slice(0, 3)
+    if (!s || !s.status) return '<div class="pill none"></div>';
+    const m = stat(s.status);
+    const cls = m.cls;
+    const tags = (s.reasons || []).slice(0, 3)
       .map(r => `<span class="ptag">${r}</span>`).join('');
     const slotKo = label === 'AM' ? '오전' : '오후';
-    const title = s
-      ? `${slotKo} ${m.label}${(s.reasons || []).length ? ' · ' + s.reasons.join('·') : ''}`
-      : `${slotKo} 자료 없음`;
+    const title = `${slotKo} ${m.label}${(s.reasons || []).length ? ' · ' + s.reasons.join('·') : ''}`;
     return `<div class="pill ${cls}" title="${esc(title)}">
       <span class="pl"><i class="pd"></i>${label}</span>
       <span class="pr">${tags}</span></div>`;

@@ -159,12 +159,12 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 
 .cell{
-  position:relative;min-height:76px;border-radius:9px;border:1px solid var(--line);
-  background:#0c1624;padding:4px 5px 5px;cursor:pointer;transition:background .12s,border-color .12s;
+  position:relative;min-height:84px;border-radius:9px;border:1px solid var(--line);
+  background:#0c1624;padding:5px 5px 6px;cursor:pointer;transition:background .12s,border-color .12s;
   display:flex;flex-direction:column;
 }
 .cell:hover{background:#122136;border-color:var(--line-2)}
-.cell.empty{background:transparent;border-color:transparent;cursor:default;min-height:76px}
+.cell.empty{background:transparent;border-color:transparent;cursor:default;min-height:84px}
 .cell.today{background:rgba(56,189,248,.08);border-color:rgba(56,189,248,.45);box-shadow:0 0 0 1px rgba(56,189,248,.25) inset}
 .cell.future{border-style:dashed;border-color:rgba(56,189,248,.24)}
 .cell.future.today{border-style:solid}
@@ -174,12 +174,12 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
 .cell.nodata{cursor:pointer}
 
 .ctop{display:flex;align-items:center;justify-content:space-between;gap:3px;min-height:14px}
-.dn{font-size:12px;font-weight:900;color:var(--txt-2);line-height:1;font-variant-numeric:tabular-nums}
+.dn{font-size:13px;font-weight:900;color:var(--txt-2);line-height:1;font-variant-numeric:tabular-nums}
 .dn.sun{color:#f87171}
 .dn.sat{color:#7dd3fc}
 .cell.today .dn{color:#d6f1ff}
 .cmeta{display:flex;align-items:center;gap:3px;min-width:0}
-.wv{font-size:9.5px;font-weight:800;color:var(--txt-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wv{font-size:10px;font-weight:800;color:var(--txt-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .fcb{
   font-size:8px;font-weight:900;letter-spacing:.2px;color:#9fe3ff;
   background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.35);
@@ -187,17 +187,17 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
 }
 .dfm{font-size:9px;font-weight:900;color:#fbbf24;line-height:1}
 
-.pills{display:flex;flex-direction:column;gap:3px;margin-top:auto}
+.pills{display:flex;flex-direction:column;gap:4px;margin-top:auto}
 .pill{
   display:flex;align-items:center;justify-content:space-between;gap:3px;
-  height:23px;padding:0 5px;border-radius:6px;overflow:hidden;
-  font-size:10px;font-weight:900;letter-spacing:.2px;line-height:1;
+  height:26px;padding:0 6px;border-radius:6px;overflow:hidden;
+  font-size:10.5px;font-weight:900;letter-spacing:.2px;line-height:1;
 }
-.pill .pl{display:flex;align-items:center;gap:3px;flex:0 0 auto;font-size:9.5px;letter-spacing:.5px}
-.pill .pd{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.85}
+.pill .pl{display:flex;align-items:center;gap:4px;flex:0 0 auto;font-size:10px;letter-spacing:.6px}
+.pill .pd{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}
 .pill .pr{display:flex;gap:2px;overflow:hidden;flex:0 1 auto}
 .ptag{
-  font-size:8px;font-weight:900;letter-spacing:0;padding:0 3px;border-radius:3px;line-height:13px;
+  font-size:8.5px;font-weight:900;letter-spacing:0;padding:0 3px;border-radius:3px;line-height:14px;
   background:rgba(0,0,0,.24);white-space:nowrap;
 }
 .pill.open{background:linear-gradient(180deg,var(--open),var(--open-2));color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.18) inset}
@@ -205,7 +205,7 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
 .pill.caution .pd{opacity:1}
 .pill.caution .ptag{background:rgba(255,255,255,.35)}
 .pill.closed{background:linear-gradient(180deg,var(--closed),var(--closed-2));color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.18) inset}
-.pill.none{background:rgba(255,255,255,.04);color:var(--txt-3);border:1px dashed rgba(255,255,255,.12);font-weight:700}
+.pill.none{background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.07);height:26px}
 
 /* legend */
 .legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:10.5px;color:var(--txt-2);margin-top:9px}
