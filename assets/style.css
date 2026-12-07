@@ -152,16 +152,16 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
 .c-wave{color:#93c5fd}
 
 /* ---------- calendar grid ---------- */
-.cal-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:5px}
+.cal-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:5px}
 .cal-wd div{text-align:center;font-size:10.5px;color:var(--txt-3);font-weight:800;padding:1px 0}
 .cal-wd div.sun{color:#f87171}
 .cal-wd div.sat{color:#7dd3fc}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 
 .cell{
-  position:relative;min-height:84px;border-radius:9px;border:1px solid var(--line);
+  position:relative;min-height:84px;min-width:0;line-height:1.4;border-radius:9px;border:1px solid var(--line);
   background:#0c1624;padding:5px 5px 6px;cursor:pointer;transition:background .12s,border-color .12s;
-  display:flex;flex-direction:column;
+  display:flex;flex-direction:column;overflow:hidden;
 }
 .cell:hover{background:#122136;border-color:var(--line-2)}
 .cell.empty{background:transparent;border-color:transparent;cursor:default;min-height:84px}
@@ -173,12 +173,12 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
 .cell.dim{opacity:.2;filter:saturate(.4)}
 .cell.nodata{cursor:pointer}
 
-.ctop{display:flex;align-items:center;justify-content:space-between;gap:3px;min-height:14px}
+.ctop{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:14px;min-width:0}
 .dn{font-size:13px;font-weight:900;color:var(--txt-2);line-height:1;font-variant-numeric:tabular-nums}
 .dn.sun{color:#f87171}
 .dn.sat{color:#7dd3fc}
 .cell.today .dn{color:#d6f1ff}
-.cmeta{display:flex;align-items:center;gap:3px;min-width:0}
+.cmeta{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
 .wv{font-size:10px;font-weight:800;color:var(--txt-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .fcb{
   font-size:8px;font-weight:900;letter-spacing:.2px;color:#9fe3ff;
@@ -187,9 +187,9 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
 }
 .dfm{font-size:9px;font-weight:900;color:#fbbf24;line-height:1}
 
-.pills{display:flex;flex-direction:column;gap:4px;margin-top:auto}
+.pills{display:flex;flex-direction:column;gap:4px;margin-top:auto;min-width:0}
 .pill{
-  display:flex;align-items:center;justify-content:space-between;gap:3px;
+  display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;
   height:26px;padding:0 6px;border-radius:6px;overflow:hidden;
   font-size:10.5px;font-weight:900;letter-spacing:.2px;line-height:1;
 }

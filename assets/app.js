@@ -212,8 +212,6 @@
 
     const wv = day ? peak(day.am && day.am.wave && day.am.wave.high, day.pm && day.pm.wave && day.pm.wave.high) : null;
     const fc = (day && iso > t) ? '<span class="fcb">예보</span>' : '';
-    const diff = (day && [day.am, day.pm].some(s => s && s.wave_only_status && s.status !== s.wave_only_status))
-      ? '<span class="dfm" title="파고 단독 판정과 다름">≠</span>' : '';
     const label = day
       ? `${dot(iso)} 오전 ${(day.am && day.am.status) || '—'} · 오후 ${(day.pm && day.pm.status) || '—'}`
       : `${dot(iso)} 판정 자료 없음`;
@@ -221,7 +219,7 @@
     return `<div class="${cls.join(' ')}" data-date="${iso}" role="button" tabindex="0" aria-label="${esc(label)}">
       <div class="ctop">
         <span class="dn${dcls ? ' ' + dcls : ''}">${d}</span>
-        <span class="cmeta">${fc}${diff}${wv != null ? `<span class="wv">${meter(wv)}</span>` : ''}</span>
+        <span class="cmeta">${fc}${wv != null ? `<span class="wv">${meter(wv)}</span>` : ''}</span>
       </div>
       <div class="pills">
         ${slotPill('AM', day && day.am)}
