@@ -32,7 +32,11 @@ python3 scripts/update_status.py --out data
 
 ## 자동 갱신
 
-`.github/workflows/update.yml` — GitHub Actions가 **매일 3회(KST 05:35 / 11:35 / 17:35)** 실행해 `data/`를 갱신·커밋하고, GitHub Pages(`main` 브랜치 `/`)가 앱을 서빙합니다. 수동 실행은 Actions 탭의 `Run workflow`.
+`docs/update-workflow.yml`이 Actions 워크플로 정의입니다. GitHub Actions가 **매일 3회(KST 05:35 / 11:35 / 17:35)** 실행해 `data/`를 갱신·커밋하고, GitHub Pages(`main` 브랜치 `/`)가 앱을 서빙합니다.
+
+> 앱(Pickle)의 GitHub 연결에 `workflows` 권한이 없어 워크플로 파일은 자동으로 만들 수 없습니다.
+> GitHub 웹에서 `.github/workflows/update.yml` 경로로 새 파일을 만들어 `docs/update-workflow.yml` 내용을 붙여 넣으면 그 시점부터 자동 갱신이 시작됩니다.
+> 그 전까지는 `python3 scripts/update_status.py --out data` 를 수동(또는 다른 자동화로) 실행하면 됩니다.
 
 ## 구성
 
@@ -41,6 +45,7 @@ index.html                웹 앱 (GitHub Pages)
 assets/style.css          스타일
 assets/app.js             화면 렌더링 (오늘 판정 · 7일 예보 · 연간 리포트)
 scripts/update_status.py  수집·판정 파이프라인
+docs/update-workflow.yml GitHub Actions 워크플로(.github/workflows/로 옮겨 등록)
 data/latest.json          오늘~+7일 판정 + 요약
 data/history.json         연간 재판정 이력 + 월별 요약
 ```
