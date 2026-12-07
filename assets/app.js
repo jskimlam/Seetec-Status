@@ -323,7 +323,15 @@
       return `<button class="chip ${S.month === m ? 'on' : ''}" data-month="${m}" ${has ? '' : 'style="opacity:.45"'}>${m}월</button>`;
     }).join('');
     $('#months').querySelectorAll('[data-month]').forEach(b => {
-      b.addEventListener('click', () => { S.month = Number(b.dataset.month); renderReport(); });
+      b.addEventListener('click', () => {
+        const m = Number(b.dataset.month);
+        S.month = m;
+        const keys = Object.keys(MONTH_INDEX).filter(k => Number(k.slice(5, 7)) === m).sort();
+        const past = keys.filter(k => k <= today);
+        const fallback = keys.includes(today) ? today : (past.length ? past[past.length - 1] : (keys[keys.length - 1] || null));
+        if (!keys.includes(S.sel)) S.sel = fallback;
+        renderReport();
+      });
     });
 
     $('#filters').innerHTML = [
