@@ -185,7 +185,6 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
   background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.35);
   border-radius:4px;padding:0 3px;line-height:12px;
 }
-.dfm{font-size:9px;font-weight:900;color:#fbbf24;line-height:1}
 
 .pills{display:flex;flex-direction:column;gap:4px;margin-top:auto;min-width:0}
 .pill{
@@ -195,11 +194,12 @@ h1 small{display:block;font-size:10.5px;color:var(--txt-3);font-weight:600;lette
 }
 .pill .pl{display:flex;align-items:center;gap:4px;flex:0 0 auto;font-size:10.5px;letter-spacing:.6px}
 .pill .pd{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}
-.pill .pr{display:flex;gap:2px;overflow:hidden;flex:0 1 auto}
+.pill .pr{display:flex;gap:2px;overflow:hidden;flex:0 1 auto;min-width:0}
 .ptag{
   font-size:9px;font-weight:900;letter-spacing:0;padding:0 3px;border-radius:3px;line-height:14px;
-  background:rgba(0,0,0,.24);white-space:nowrap;
+  background:rgba(0,0,0,.24);white-space:nowrap;flex:0 0 auto;
 }
+.ptag.more{opacity:.75}
 .pill.open{background:linear-gradient(180deg,var(--open),var(--open-2));color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.18) inset}
 .pill.caution{background:linear-gradient(180deg,var(--caution),var(--caution-2));color:#241500;box-shadow:0 1px 0 rgba(255,255,255,.25) inset}
 .pill.caution .pd{opacity:1}
@@ -369,7 +369,6 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .cmeta{gap:2px}
   .wv{font-size:8px}
   .fcb{font-size:7px;padding:0 2px;line-height:10px}
-  .dfm{display:none}
   .pills{gap:2px}
   .pill{height:19px;padding:0 3px;border-radius:5px;font-size:8.5px}
   .pill .pl{font-size:8px;letter-spacing:.2px;gap:2px}

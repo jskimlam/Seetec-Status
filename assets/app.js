@@ -189,10 +189,11 @@
     if (!s || !s.status) return '<div class="pill none"></div>';
     const m = stat(s.status);
     const cls = m.cls;
-    const tags = (s.reasons || []).slice(0, 3)
-      .map(r => `<span class="ptag">${r}</span>`).join('');
+    const rs = s.reasons || [];
+    const tags = rs.slice(0, 2).map(r => `<span class="ptag">${r}</span>`).join('')
+      + (rs.length > 2 ? `<span class="ptag more">+${rs.length - 2}</span>` : '');
     const slotKo = label === 'AM' ? '오전' : '오후';
-    const title = `${slotKo} ${m.label}${(s.reasons || []).length ? ' · ' + s.reasons.join('·') : ''}`;
+    const title = `${slotKo} ${m.label}${rs.length ? ' · ' + rs.join('·') : ''}`;
     return `<div class="pill ${cls}" title="${esc(title)}">
       <span class="pl"><i class="pd"></i>${label}</span>
       <span class="pr">${tags}</span></div>`;
