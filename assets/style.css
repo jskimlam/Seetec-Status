@@ -370,7 +370,7 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .dn{font-size:10.5px}
   .cmeta{gap:2px}
   .wv{font-size:8px}
-  .fcb{font-size:7px;padding:0 2px;line-height:10px}
+  .fcb{font-size:7.5px;padding:0 3px;line-height:12px;color:#cfeeff;background:rgba(56,189,248,.26);border-color:rgba(56,189,248,.6)}
   .pills{gap:2px}
   .pill{height:20px;padding:0 4px;border-radius:5px;font-size:8.5px}
   .pill .pw{display:inline;font-size:8px}
