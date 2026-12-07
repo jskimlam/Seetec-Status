@@ -65,7 +65,7 @@
     const wind = s.wind || {};
     const waveCell = w.high == null
       ? `<div class="metric"><div class="k">파고</div><div class="v">발표 전</div></div>`
-      : `<div class="metric"><div class="k">파고 (최고)</div><div class="v">${meter(w.high)}<span>${WAVE_SRC[w.source] || ''}</span></div></div>`;
+      : `<div class="metric"><div class="k">파고 최고${w.source ? ` · ${WAVE_SRC[w.source] || ''}` : ''}</div><div class="v">${meter(w.high)}</div></div>`;
     return `
       <div class="metrics">
         ${waveCell}
@@ -76,6 +76,23 @@
       </div>
       ${kma ? `<div class="tiny" style="margin-top:8px">기상청 해상예보 파고 ${num(kma.low)}~${num(kma.high)}m · 풍속 ${kma.wind_min ?? '—'}~${kma.wind_max ?? '—'}m/s</div>` : ''}
       <div class="reasons">${reasons(s.reasons)}</div>`;
+  }
+
+  function whyLines(s, slotLabel) {
+    const w = s.wave || {}, wind = s.wind || {}, fog = s.fog || {};
+    const out = [];
+    (s.reasons || []).forEach(r => {
+      if (r === '파고') {
+        out.push(`${slotLabel} 파고 ${num(w.low)}~${meter(w.high)} — 기준 2.5m(Closed) / 2.0m(Caution)`);
+      } else if (r === '강풍') {
+        out.push(`${slotLabel} 풍속 ${ms(wind.max)}m/s · 돌풍 ${ms(wind.gust_max)}m/s — 기준 14/18m/s(Closed) · 10/14m/s(Caution)`);
+      } else if (r === '해무') {
+        out.push(`${slotLabel} 해무 — ${fog.basis || '시정 저하'} (시정 ${vis(fog.min_visibility)} · 이슬점차 ${num(fog.min_dewpoint_spread)}℃)`);
+      } else {
+        out.push(`${slotLabel} ${r}`);
+      }
+    });
+    return out;
   }
 
   function renderToday() {
@@ -106,6 +123,15 @@
         <div class="today-badge">
           ${badge(am.status === 'Closed' || pm.status === 'Closed' ? 'Closed'
             : (am.status === 'Caution' || pm.status === 'Caution' ? 'Caution' : 'Open'), true)}
+        </div>
+        <div class="why">
+          <div class="why-k">판정 근거</div>
+          ${(() => {
+            const lines = [...whyLines(am, '오전'), ...whyLines(pm, '오후')];
+            return lines.length
+              ? `<ul>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`
+              : '<div class="muted" style="font-size:12px">임계값을 넘는 요소가 없습니다.</div>';
+          })()}
         </div>
       </div>
       ${pick(am, '오전')}
@@ -198,7 +224,7 @@
       const dow = new Date(`${iso}T00:00:00Z`).getUTCDay();
       const dcls = dow === 0 ? 'sun' : dow === 6 ? 'sat' : '';
       if (!day) {
-        cells.push(`<div class="cell ${iso === today ? 'today' : ''}" data-date="${iso}" title="${iso} · 자료 없음">
+        cells.push(`<div class="cell ${iso === today ? 'today' : ''}${iso > today ? ' future' : ''}" data-date="${iso}" title="${iso} · 판정 범위 밖">
           <div class="d"><span class="${dcls}">${d}</span></div>
           <div class="slots"><div class="half none">—</div><div class="half none">—</div></div></div>`);
         continue;
@@ -258,7 +284,7 @@
           <h3>${iso.replace(/-/g, '.')} (${dayName(iso)}) 상세</h3>
           ${badge(a.status)}<span class="tiny">오전</span>
           ${badge(p.status)}<span class="tiny">오후</span>
-          <span class="tiny" style="margin-left:auto">과거 날짜의 시정은 관측자료가 없어 이슬점차·습도·안개코드로 추정합니다.</span>
+          <span class="tiny" style="margin-left:auto">${iso < todayISO() ? '과거 날짜의 시정은 관측자료가 없어 이슬점차·습도·안개코드로 추정합니다.' : '예보 구간은 시정·풍속 예보를 그대로 반영합니다.'}</span>
         </div>
         <table class="dt">
           <thead><tr><th>항목</th><th>오전 (00–11시)</th><th>오후 (12–23시)</th></tr></thead>

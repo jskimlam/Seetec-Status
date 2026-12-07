@@ -242,3 +242,10 @@ footer ul{margin:0;padding-left:16px}
 }
 
 .cell.future{background:rgba(56,189,248,.045);border-style:dashed;border-color:rgba(56,189,248,.22)}
+
+/* today hero: 판정 근거 */
+.why{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.why-k{font-size:10.5px;font-weight:800;color:var(--txt-3);letter-spacing:.4px;margin-bottom:6px}
+.why ul{margin:0;padding-left:14px;display:grid;gap:3px}
+.why li{font-size:11.8px;color:var(--txt-2);line-height:1.45}
+.why li::marker{color:var(--txt-3)}
