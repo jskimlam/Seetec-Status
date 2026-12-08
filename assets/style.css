@@ -548,7 +548,8 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .cmeta .wv{display:none}
   .fcb{font-size:7px;padding:0 2px;line-height:10px}
   .pill{height:19px;padding:0 2px;font-size:8px;gap:1px}
-  .pill .pl{font-size:7.5px;letter-spacing:0;gap:1px}
+  .pill .pl{font-size:7.5px;letter-spacing:0;gap:0}
+  .pill .pl .pd{display:none}
   .pill .pd{width:3px;height:3px}
   .pill .pr{display:none}
   .pill .pw{display:inline;font-size:7.5px}
