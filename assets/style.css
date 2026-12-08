@@ -362,8 +362,8 @@ table.dt tr:last-child td,table.dt tr:last-child th{border-bottom:none}
 /* ---------- 7일 예보 카드 ---------- */
 .fc-card{padding:9px 11px 11px}
 .fc-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px}
-.fc-hd h3{margin:0;font-size:12px;font-weight:900;letter-spacing:-.1px;white-space:nowrap}
-.fc-sub{font-size:9.5px;color:var(--txt-3);font-weight:700;white-space:nowrap}
+.fc-hd h3{margin:0;font-size:12px;font-weight:900;letter-spacing:-.1px;white-space:nowrap;flex:0 0 auto}
+.fc-sub{font-size:9.5px;color:var(--txt-3);font-weight:700;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .fc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .fc-day{
   display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;
