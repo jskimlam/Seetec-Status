@@ -469,7 +469,10 @@
       frame.addEventListener('load', () => {
         frame.dataset.loaded = '1';
         load.hidden = true;
+        // 지도 스크립트가 iframe으로 포커스를 가져가면 ESC가 페이지에 닿지 못한다 → 잠시 뒤 되돌린다
         if (document.activeElement === frame) focusClose();
+        setTimeout(() => { if (document.activeElement === frame) focusClose(); }, 400);
+        setTimeout(() => { if (document.activeElement === frame) focusClose(); }, 1500);
       }, { once: true });
       frame.src = cfg.src;                       // lazy-load: 처음 열 때만 로드
       clearTimeout(aisTimer);
