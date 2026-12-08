@@ -251,6 +251,17 @@
       <div class="ov-days">${strip}</div>`;
   }
 
+  /* 가로 스크롤 칩 줄(모바일)에서 선택된 칩이 가운데 보이게 — 12월처럼 끝에 있는 달도 바로 확인 */
+  function centerChip(host) {
+    if (!host) return;
+    const on = host.querySelector('.chip.on');
+    if (!on) return;
+    if (host.scrollWidth <= host.clientWidth + 1) { host.scrollLeft = 0; return; }
+    const r = on.getBoundingClientRect(), pr = host.getBoundingClientRect();
+    const target = host.scrollLeft + (r.left - pr.left) - (pr.width - r.width) / 2;
+    host.scrollLeft = Math.max(0, Math.min(host.scrollWidth - host.clientWidth, target));
+  }
+
   /* ------------------------------------------------ controls */
   function renderYears() {
     const host = $('#years');
@@ -304,6 +315,7 @@
         class="chip m${S.month === m ? ' on' : ''}${has ? '' : ' nodata'}" data-month="${m}">
         ${mark}${m}월</button>`;
     }).join('');
+    centerChip($('#months'));
 
     $('#filters').innerHTML = MONTH_FILTERS.map(([k, label]) =>
       `<button type="button" class="chip f${S.filter === k ? ' on' : ''}" data-filter="${k}"

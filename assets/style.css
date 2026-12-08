@@ -721,11 +721,18 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .pill .pw{font-size:7px}
   .fcb{font-size:6.5px;padding:0 1px;line-height:10px}
   .months{gap:3px}
+  .months{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;overscroll-behavior-x:contain;scrollbar-width:none}
+  .months::-webkit-scrollbar{display:none}
+  .months>.chip{flex:0 0 auto}
   .chip{font-size:10px;padding:2px 6px}
   .chip.y{font-size:10.5px;padding:2px 7px}
   .chip.f{font-size:9.5px;padding:2px 5px}
-  .filters{gap:3px}
-  .monthstat{font-size:9.5px;gap:5px}
+  .filters{gap:3px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:1px;overscroll-behavior-x:contain;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .filters>.chip{flex:0 0 auto}
+  .monthstat{font-size:9.5px;gap:5px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:1px;overscroll-behavior-x:contain;scrollbar-width:none}
+  .monthstat::-webkit-scrollbar{display:none}
+  .monthstat>*{flex:0 0 auto;white-space:nowrap}
   .legend{font-size:8.5px;gap:5px}
 
   .fc-card{padding:6px 7px 7px}
@@ -797,6 +804,7 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .cal-row2{gap:3px;width:100%}
   .monthstat{flex-wrap:nowrap;overflow-x:auto;gap:6px;font-size:9.5px;width:100%;padding-bottom:1px;overscroll-behavior-x:contain}
   .monthstat .ms-m{font-size:10px;padding:1px 6px}
+  .monthstat>*{flex:0 0 auto;white-space:nowrap}
   .yearbar,.months,.filters,.monthstat{scrollbar-width:none}
   .yearbar::-webkit-scrollbar,.months::-webkit-scrollbar,
   .filters::-webkit-scrollbar,.monthstat::-webkit-scrollbar{display:none}
