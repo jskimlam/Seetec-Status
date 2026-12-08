@@ -67,6 +67,41 @@
   };
   const sum = (...vals) => vals.reduce((a, b) => a + (b || 0), 0);
 
+  /* ------------------------------------------------ 판정 기준치별 숫자 상태 색상 */
+  const NV = { red: 'nv-red', amber: 'nv-amber', green: 'nv-green', none: 'nv-none' };
+  const NV_RANK = { 'nv-green': 1, 'nv-amber': 2, 'nv-red': 3 };
+  const hasNum = (v) => v !== null && v !== undefined && !Number.isNaN(Number(v));
+  const nvHigh = (v, red, amber) => !hasNum(v) ? NV.none
+    : (Number(v) >= red ? NV.red : Number(v) >= amber ? NV.amber : NV.green);
+  const nvLow = (v, red, amber) => !hasNum(v) ? NV.none
+    : (Number(v) < red ? NV.red : Number(v) < amber ? NV.amber : NV.green);
+  const nvWave = (v) => nvHigh(v, 2.5, 2.0);                 // m
+  const nvWind = (v) => nvHigh(v, 14.0, 10.0);               // m/s
+  const nvGust = (v) => nvHigh(v, 18.0, 14.0);               // m/s
+  const nvVis = (m) => hasNum(m) ? nvLow(Number(m) / 1000, 1.0, 2.0) : NV.none;  // 입력 m · 기준 km
+  /* 해무: 판정 사유에 '해무'가 있으면 슬롯 상태(Closed 빨강 / Caution 주황),
+     아니면 이슬점차 1.0℃·2.0℃ + 지속 3시간 기준으로 일관되게 판정한다. */
+  function nvFog(slot) {
+    if (!slot) return NV.none;
+    const f = slot.fog || {};
+    const sp = f.min_dewpoint_spread, h = Number(f.fog_hours || 0);
+    const fogReason = (slot.reasons || []).includes('해무');
+    if (fogReason && slot.status === 'Closed') return NV.red;
+    if (fogReason && slot.status === 'Caution') return NV.amber;
+    if (h >= 3 && hasNum(sp) && Number(sp) <= 1.0) return NV.red;
+    if (h >= 3 && hasNum(sp) && Number(sp) <= 2.0) return NV.amber;
+    return (hasNum(sp) || h > 0) ? NV.green : NV.none;
+  }
+  const worseNV = (...cls) => cls.reduce((a, c) => ((NV_RANK[c] || 0) > (NV_RANK[a] || 0) ? c : a), NV.none);
+  const NV_TIP = {
+    wave: '파고 · 2.5m 이상 위험(Closed) / 2.0m 이상 주의',
+    wind: '최대 풍속 · 14m/s 이상 위험(Closed) / 10m/s 이상 주의',
+    gust: '최대 돌풍 · 18m/s 이상 위험(Closed) / 14m/s 이상 주의',
+    vis: '최저 시정 · 1km 미만 위험(Closed) / 2km 미만 주의',
+    fog: '해무 · 판정 사유(Closed 빨강 / Caution 주황) · 이슬점차 1.0℃·2.0℃ + 3시간 이상',
+  };
+  const nv = (cls, text, tip) => `<span class="nv ${cls}"${tip ? ` title="${esc(tip)}"` : ''}>${text}</span>`;
+
   function dlabel(iso) {
     const t = todayISO();
     const diff = Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${t}T00:00:00Z`)) / 86400000);
@@ -145,6 +180,8 @@
     const gustHi = peak(a.wind && a.wind.gust_max, p.wind && p.wind.gust_max);
     const visLo = lowest(a.fog && a.fog.min_visibility, p.fog && p.fog.min_visibility);
     const fogH = sum(a.fog && a.fog.fog_hours, p.fog && p.fog.fog_hours);
+    const waveNV = nvWave(waveHi), windNV = nvWind(windHi), gustNV = nvGust(gustHi);
+    const visNV = nvVis(visLo), fogNV = worseNV(nvFog(a), nvFog(p));
 
     const adv = LATEST.advisory || {};
     const pilot = LATEST.pilot || {};
@@ -173,11 +210,11 @@
         </div>
       </div>
       <div class="ov-metrics">
-        <span class="om"><i>파고</i><b>${meter(waveHi)}</b></span>
-        <span class="om"><i>풍속</i><b>${ms(windHi)}<em>m/s</em></b></span>
-        <span class="om"><i>돌풍</i><b>${ms(gustHi)}<em>m/s</em></b></span>
-        <span class="om"><i>시정</i><b>${vis(visLo)}</b></span>
-        <span class="om"><i>해무</i><b>${fogH}<em>h</em></b></span>
+        <span class="om"><i>파고</i><b class="nv ${waveNV}" title="${NV_TIP.wave}">${meter(waveHi)}</b></span>
+        <span class="om"><i>풍속</i><b class="nv ${windNV}" title="${NV_TIP.wind}">${ms(windHi)}<em>m/s</em></b></span>
+        <span class="om"><i>돌풍</i><b class="nv ${gustNV}" title="${NV_TIP.gust}">${ms(gustHi)}<em>m/s</em></b></span>
+        <span class="om"><i>시정</i><b class="nv ${visNV}" title="${NV_TIP.vis}">${vis(visLo)}</b></span>
+        <span class="om"><i>해무</i><b class="nv ${fogNV}" title="${NV_TIP.fog}">${fogH}<em>h</em></b></span>
       </div>
       <div class="ov-note${advCls}" title="${esc((adv.text || '').slice(0, 300))}">
         ${advTxt} · ${pilotTxt}${kmaNote ? ` · ${esc(kmaNote)}` : ''} · ${esc((LATEST.generated_kst || '').slice(11, 16))} 기준
@@ -370,16 +407,19 @@
     };
 
     const tile = (k, v) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`;
-    const both = (fn) => `${fn(a)}<span class="sl">/</span>${fn(p)}`;
+    const both = (fn, lv, tip) => {
+      const one = (s) => nv(lv(s), fn(s), tip);
+      return `${one(a)}<span class="sl">/</span>${one(p)}`;
+    };
 
     const kmaA = a.kma_wave, kmaP = p.kma_wave;
+    const kmaWave = (k) => k ? nv(nvWave(k.high), `${num(k.low)}~${num(k.high)}m`, NV_TIP.wave) : '—';
+    const kmaWind = (k) => k ? nv(nvWind(k.wind_max), `${k.wind_min ?? '—'}~${k.wind_max ?? '—'}m/s`, NV_TIP.wind) : '—';
     const rows = [
       ['파고 단독 판정', a.wave_only_status || '—', p.wave_only_status || '—'],
       ['시트 판정 (기존)', a.sheet_status || '—', p.sheet_status || '—'],
-      ['기상청 예보 파고', kmaA ? `${num(kmaA.low)}~${num(kmaA.high)}m` : '—',
-        kmaP ? `${num(kmaP.low)}~${num(kmaP.high)}m` : '—'],
-      ['기상청 예보 풍속', kmaA ? `${kmaA.wind_min ?? '—'}~${kmaA.wind_max ?? '—'}m/s` : '—',
-        kmaP ? `${kmaP.wind_min ?? '—'}~${kmaP.wind_max ?? '—'}m/s` : '—'],
+      ['기상청 예보 파고', kmaWave(kmaA), kmaWave(kmaP)],
+      ['기상청 예보 풍속', kmaWind(kmaA), kmaWind(kmaP)],
       ['특보 / 도선', `${(a.advisory && a.advisory.closed) ? '특보' : '—'} / ${(a.pilot && a.pilot.cancelled) ? '취소' : '—'}`,
         `${(p.advisory && p.advisory.closed) ? '특보' : '—'} / ${(p.pilot && p.pilot.cancelled) ? '취소' : '—'}`],
     ];
@@ -390,12 +430,12 @@
       <div class="dp-slots">${slotCard(a, '오전 00–11시')}${slotCard(p, '오후 12–23시')}</div>
       <div class="dp-tiles">
         ${tile('파고 최고 <span style="color:#64748b">' + esc(src(a) || src(p)) + '</span>',
-          both(s => meter(s.wave && s.wave.high)))}
-        ${tile('최대 풍속 (m/s)', both(s => ms(s.wind && s.wind.max)))}
-        ${tile('최대 돌풍 (m/s)', both(s => ms(s.wind && s.wind.gust_max)))}
-        ${tile('최저 시정', both(s => vis(s.fog && s.fog.min_visibility)))}
-        ${tile('최저 이슬점차 (℃)', both(s => num(s.fog && s.fog.min_dewpoint_spread)))}
-        ${tile('해무 지속 (h)', both(s => (s.fog && s.fog.fog_hours) || 0))}
+          both(s => meter(s.wave && s.wave.high), s => nvWave(s.wave && s.wave.high), NV_TIP.wave))}
+        ${tile('최대 풍속 (m/s)', both(s => ms(s.wind && s.wind.max), s => nvWind(s.wind && s.wind.max), NV_TIP.wind))}
+        ${tile('최대 돌풍 (m/s)', both(s => ms(s.wind && s.wind.gust_max), s => nvGust(s.wind && s.wind.gust_max), NV_TIP.gust))}
+        ${tile('최저 시정', both(s => vis(s.fog && s.fog.min_visibility), s => nvVis(s.fog && s.fog.min_visibility), NV_TIP.vis))}
+        ${tile('최저 이슬점차 (℃)', both(s => num(s.fog && s.fog.min_dewpoint_spread), s => nvFog(s), NV_TIP.fog))}
+        ${tile('해무 지속 (h)', both(s => (s.fog && s.fog.fog_hours) || 0, s => nvFog(s), NV_TIP.fog))}
       </div>
       <table class="dt">
         <thead><tr><th>항목</th><th>오전</th><th>오후</th></tr></thead>
@@ -405,6 +445,7 @@
       </table>
       <div class="dp-foot">
         Closed 기준 · 파고 2.5m · 풍속 14m/s · 돌풍 18m/s · 시정 1km 미만<br>
+        <span class="dp-nvkey">숫자 색 <b class="nv-green">초록</b> 정상 · <b class="nv-amber">주황</b> 주의 · <b class="nv-red">빨강</b> 위험(Closed)</span><br>
         ${isArchive()
           ? `아카이브(${HISTORY.year}) · 파고는 해상모델 보정 <b>추정</b>값 · 재분석 기상 · 특보·도선 미반영`
           : iso < t
