@@ -616,13 +616,14 @@ footer ul{margin:8px 0 0;padding-left:15px}
 
   /* 실시간 선박 지도: 첫 화면 맨 위 · 약 240~270px */
   .ais-card{flex:0 0 auto;height:clamp(250px,31vh,270px);min-height:0}
-  .ais-card-hd{padding:7px 10px 6px}
+  .ais-card-hd{padding:5px 10px 4px}
   .ais-card-ttl h3{display:flex;align-items:baseline;gap:6px;min-width:0}
   .ais-card-ttl h3 small{display:inline;margin-top:0;font-size:9px;min-width:0}
-  .ais-tabs{margin-top:5px}
-  .ais-tab{padding:3px 6px;font-size:10px}
+  .ais-tabs{margin-top:4px}
+  .ais-tab{padding:2px 6px;font-size:10px}
   .ais-embed{min-height:0}
-  .ais-card-foot{padding:4px 10px;font-size:9px}
+  /* 카드 하단 출처 줄은 넣어 지도 높이를 지도에 쓰고, 같은 안내는 상세 모달에 있다 */
+  .ais-card-foot{display:none}
 
   .fc-card{padding:7px 9px 8px}
   .fc-hd{margin-bottom:5px}
