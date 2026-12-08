@@ -11,14 +11,19 @@
 <iframe id="f-768" title="768px 미리보기" width="768" height="880"></iframe>
 <iframe id="f-1440" title="1440px 미리보기" width="1440" height="900"></iframe>
 <script>
-  // preview.html?v=22 · &only=768 처럼 넘기면 해당 폭만 표시합니다(검증용).
+  // preview.html?v=26 · &only=680(임의 폭) · &h=880
   var q = new URLSearchParams(location.search);
   var v = q.get('v') || '26';
   var only = q.get('only');
-  var specs = [[390, 844], [768, 880], [1440, 900]];
-  document.querySelectorAll('iframe').forEach(function (f, i) {
-    if (only && String(specs[i][0]) !== only) f.style.display = 'none';
-    f.src = './?v=' + v;
-  });
+  var frames = document.querySelectorAll('iframe');
+  if (only) {
+    var w = Number(only) || 768, h = Number(q.get('h')) || 880;
+    var keep = document.querySelector('iframe#f-' + w) || frames[0];
+    frames.forEach(function (f) { if (f !== keep) f.style.display = 'none'; });
+    keep.width = w; keep.height = h; keep.title = w + 'px 미리보기';
+    keep.src = './?v=' + v;
+  } else {
+    frames.forEach(function (f) { f.src = './?v=' + v; });
+  }
 </script>
 </body></html>
