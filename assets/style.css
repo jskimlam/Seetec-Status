@@ -730,6 +730,8 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .filters{gap:3px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:1px;overscroll-behavior-x:contain;scrollbar-width:none}
   .filters::-webkit-scrollbar{display:none}
   .filters>.chip{flex:0 0 auto}
+  .cal-row2{width:100%;min-width:0}
+  .filters,.monthstat{min-width:0;width:100%}
   .monthstat{font-size:9.5px;gap:5px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:1px;overscroll-behavior-x:contain;scrollbar-width:none}
   .monthstat::-webkit-scrollbar{display:none}
   .monthstat>*{flex:0 0 auto;white-space:nowrap}
@@ -801,7 +803,8 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .filters>.chip{flex:0 0 auto}
   .chip{font-size:10px;padding:2px 7px;border-radius:7px}
   .chip.f{font-size:9.5px;padding:2px 6px}
-  .cal-row2{gap:3px;width:100%}
+  .cal-row2{gap:3px;width:100%;min-width:0}
+  .filters,.monthstat{min-width:0}
   .monthstat{flex-wrap:nowrap;overflow-x:auto;gap:6px;font-size:9.5px;width:100%;padding-bottom:1px;overscroll-behavior-x:contain}
   .monthstat .ms-m{font-size:10px;padding:1px 6px}
   .monthstat>*{flex:0 0 auto;white-space:nowrap}
