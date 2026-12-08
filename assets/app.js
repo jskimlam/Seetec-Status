@@ -456,12 +456,20 @@
     document.body.style.overflow = 'hidden';
     requestAnimationFrame(() => wrap.classList.add('open'));
 
+    // 포커스를 모달 안(닫기 버튼)에 두어 ESC가 페이지(iframe 밖)로 전달되게 한다
+    const focusClose = () => {
+      const x = $('.ais-x', wrap);
+      if (x) x.focus({ preventScroll: true });
+    };
+    focusClose();
+
     if (frame.dataset.src !== cfg.src) {
       frame.dataset.src = cfg.src;
       frame.dataset.loaded = '';
       frame.addEventListener('load', () => {
         frame.dataset.loaded = '1';
         load.hidden = true;
+        if (document.activeElement === frame) focusClose();
       }, { once: true });
       frame.src = cfg.src;                       // lazy-load: 처음 열 때만 로드
       clearTimeout(aisTimer);
