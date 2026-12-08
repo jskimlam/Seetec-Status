@@ -632,6 +632,7 @@
     }
     frame.dataset.key = key;
     frame.hidden = false;
+    frame.title = `MarineTraffic 실시간 선박 지도(${key === 'daesan' ? '대산항' : '여수 중흥부두'})`;
     if (load) {
       load.hidden = false;
       load.innerHTML = '<span class="spin"></span>선박 지도를 불러오는 중…';
