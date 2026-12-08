@@ -426,6 +426,8 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .chip.y{font-size:11px;padding:3px 9px}
   .year-hint{display:none}
   .ov{padding:8px 10px;gap:6px 10px}
+  .ov-today{flex-wrap:wrap;gap:4px 8px}
+  .ov-pills{flex-wrap:wrap}
   .ov-date{font-size:11px}
   .ov-date b{font-size:14px}
   .ov-pill{height:23px;font-size:10.5px;padding:0 7px}
