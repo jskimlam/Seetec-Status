@@ -7,7 +7,12 @@
   iframe{border:0;display:block;background:#2c3a4f;flex:0 0 auto}
 </style></head>
 <body>
-<iframe id="f-390" title="390px 미리보기" src="./?v=22" width="390" height="844"></iframe>
-<iframe id="f-768" title="768px 미리보기" src="./?v=22" width="768" height="880"></iframe>
-<iframe id="f-1440" title="1440px 미리보기" src="./?v=22" width="1440" height="900"></iframe>
+<iframe id="f-390" title="390px 미리보기" width="390" height="844"></iframe>
+<iframe id="f-768" title="768px 미리보기" width="768" height="880"></iframe>
+<iframe id="f-1440" title="1440px 미리보기" width="1440" height="900"></iframe>
+<script>
+  // preview.html?v=22 처럼 넘긴 버전을 iframe에도 그대로 전달해 캐시를 비웁니다.
+  var v = new URLSearchParams(location.search).get('v') || '22';
+  document.querySelectorAll('iframe').forEach(function (f) { f.src = './?v=' + v; });
+</script>
 </body></html>
