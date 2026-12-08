@@ -827,3 +827,17 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .legend{font-size:8.5px;gap:5px;margin-top:4px}
   .yearly summary{padding:7px 0 6px;font-size:11px}
 }
+
+/* ---------- 한 줄 가로 스크롤 줄의 가장자리 페이드(더 있음 표시) ---------- */
+.months.x-more-r,.filters.x-more-r,.monthstat.x-more-r{
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 16px),transparent 100%);
+  mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 16px),transparent 100%);
+}
+.months.x-more-l,.filters.x-more-l,.monthstat.x-more-l{
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 100%);
+}
+.months.x-more-l.x-more-r,.filters.x-more-l.x-more-r,.monthstat.x-more-l.x-more-r{
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%);
+}

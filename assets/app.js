@@ -252,14 +252,22 @@
   }
 
   /* 가로 스크롤 칩 줄(모바일)에서 선택된 칩이 가운데 보이게 — 12월처럼 끝에 있는 달도 바로 확인 */
+  function markScroll(host) {
+    if (!host) return;
+    const max = host.scrollWidth - host.clientWidth;
+    host.classList.toggle('x-more-l', max > 1 && host.scrollLeft > 1);
+    host.classList.toggle('x-more-r', max > 1 && host.scrollLeft < max - 1);
+  }
+
   function centerChip(host) {
     if (!host) return;
     const on = host.querySelector('.chip.on');
     if (!on) return;
-    if (host.scrollWidth <= host.clientWidth + 1) { host.scrollLeft = 0; return; }
+    if (host.scrollWidth <= host.clientWidth + 1) { host.scrollLeft = 0; markScroll(host); return; }
     const r = on.getBoundingClientRect(), pr = host.getBoundingClientRect();
     const target = host.scrollLeft + (r.left - pr.left) - (pr.width - r.width) / 2;
     host.scrollLeft = Math.max(0, Math.min(host.scrollWidth - host.clientWidth, target));
+    markScroll(host);
   }
 
   /* ------------------------------------------------ controls */
@@ -336,6 +344,8 @@
       <span>올해 종합 <b class="c-closed">${tot.closed_days}일</b> vs 파고단독 <b class="c-wave">${tot.wave_closed_days}일</b></span>
       ${S.filter !== 'all' ? `<span class="ms-f">필터 ${matched}일</span>` : ''}`
       : `${S.month}월 자료가 아직 없습니다.`;
+    markScroll($('#filters'));
+    markScroll($('#monthstat'));
   }
 
   /* ------------------------------------------------ calendar */
@@ -780,6 +790,11 @@
       if (!MQ() && S.sel) renderPanel(S.sel);
     });
 
+    ['months', 'filters', 'monthstat'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('scroll', () => markScroll(el), { passive: true });
+    });
+
     $('#filters').addEventListener('click', (e) => {
       const b = e.target.closest('[data-filter]');
       if (!b) return;
@@ -835,6 +850,8 @@
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         centerChip($('#months'));
+        markScroll($('#filters'));
+        markScroll($('#monthstat'));
         if (!MQ()) { closeSheet(); if (S.sel) renderPanel(S.sel); }
       });
     });
@@ -860,7 +877,11 @@
     renderFooter();
     renderArchiveBadge();
     // 레이아웃(스크롤바) 확정 후 선택 월 칩이 한 줄 스크롤 안에 보이게 다시 맞춤
-    requestAnimationFrame(() => centerChip($('#months')));
+    requestAnimationFrame(() => {
+      centerChip($('#months'));
+      markScroll($('#filters'));
+      markScroll($('#monthstat'));
+    });
   }
 
   async function setYear(y) {
