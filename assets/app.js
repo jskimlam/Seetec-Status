@@ -337,7 +337,9 @@
         </div>
         <div class="dp-nav">
           <button type="button" data-nav="-1" aria-label="이전 날짜">‹</button>
-          <button type="button" data-nav="today" aria-label="오늘로">오늘</button>
+          ${isArchive()
+            ? '<button type="button" data-nav="end" aria-label="연말로">연말</button>'
+            : '<button type="button" data-nav="today" aria-label="오늘로">오늘</button>'}
           <button type="button" data-nav="1" aria-label="다음 날짜">›</button>
         </div>
       </div>`;
@@ -511,6 +513,7 @@
 
   function navDate(v) {
     if (v === 'today') { select(todayISO()); return; }
+    if (v === 'end' && HISTORY && HISTORY.end) { select(HISTORY.end); return; }
     const base = S.sel || todayISO();
     const d = new Date(`${base}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() + Number(v));
