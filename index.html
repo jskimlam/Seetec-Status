@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070d18">
 <title>대산 씨텍 포트 클로징 판정 · SEETEC Status</title>
-<meta name="description" content="대산항 씨텍(SEETEC) 부두 종합 포트 클로징 판정 — 파고·해무·강풍·기상특보·도선예보를 묶어 오전/오후 Open·Caution·Closed 판정을 달력 한 화면에서 보여줍니다.">
-<link rel="stylesheet" href="assets/style.css?v=14">
+<meta name="description" content="대산항 씨텍(SEETEC) 부두 종합 포트 클로징 판정 — 파고·해무·강풍·기상특보·도선예보를 묶어 오전/오후 Open·Caution·Closed 판정을 달력 한 화면에서 보여줍니다. 2023~2025 아카이브와 대산항·여수 중흥부두 AIS 지도를 함께 봅니다.">
+<link rel="stylesheet" href="assets/style.css?v=15">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
 </head>
 <body>
@@ -21,6 +21,10 @@
       </div>
     </div>
     <div class="hd-right">
+      <div class="ais-btns" aria-label="실시간 선박 지도">
+        <button class="btn ais" type="button" data-ais="daesan" title="대산항 인근 실시간 선박(MarineTraffic AIS)"><span class="ai">🚢</span>대산항 AIS</button>
+        <button class="btn ais" type="button" data-ais="yeosu" title="여수 중흥부두 인근 실시간 선박(MarineTraffic AIS)"><span class="ai">⚓</span>여수 중흥부두 AIS</button>
+      </div>
       <div class="stamp" id="stamp"></div>
       <button class="btn" id="refresh" type="button">새로고침</button>
     </div>
@@ -34,11 +38,18 @@
     <div class="skel"></div>
   </section>
 
+  <!-- 아카이브 모드 안내 배지 -->
+  <div class="arch-badge" id="archBadge" hidden></div>
+
   <!-- 달력 + 선택 날짜 상세 -->
   <div class="layout">
     <section class="cal-col">
       <div class="card cal-card">
         <div class="cal-top">
+          <div class="yearbar">
+            <div class="years" id="years" role="tablist" aria-label="연도 선택"></div>
+            <div class="year-hint" id="yearHint"></div>
+          </div>
           <div class="months" id="months" role="tablist" aria-label="월 선택"></div>
           <div class="cal-row2">
             <div class="filters" id="filters" aria-label="필터"></div>
@@ -67,7 +78,7 @@
   <details class="yearly card">
     <summary id="yearSummary">2026년 연간 리포트</summary>
     <div class="stats" id="stats"></div>
-    <p class="tiny">2026-01-01 ~ 오늘 · 파고 단독(2.5m) 판정과 종합 판정 비교</p>
+    <p class="tiny" id="yearRange">2026-01-01 ~ 오늘 · 파고 단독(2.5m) 판정과 종합 판정 비교</p>
   </details>
 
   <footer>
@@ -75,13 +86,39 @@
     <div class="srcline" id="srcline"></div>
     <ul>
       <li><b>파고</b>: <code>2026 씨텍상황판</code> 구글 시트(읽기 전용) → 값이 없는 날짜는 기상청 단기예보 통보문(대전지방기상청, 서해중부 북쪽 안쪽먼바다) → 그래도 없으면 Open-Meteo 해상모델 참고치.</li>
+      <li><b>2023~2025 아카이브 파고</b>: 시트가 없어 Open-Meteo Marine 모델 파고를 2026년 시트 파고와의 <b>분위 보정(quantile mapping)</b>으로 맞춘 추정값입니다(화면에 <b>모델 보정(추정)</b> 표기).</li>
       <li><b>해무</b>: 예보 구간은 시정(visibility) 1km 미만이면 Closed, 1~2km는 Caution. 과거 구간은 시정 관측자료가 없어 <b>이슬점차·습도·풍속(WMO 안개코드 45/48 포함)</b>으로 추정합니다(비가 오는 시간은 제외).</li>
       <li><b>바람</b>: Open-Meteo 시간별 풍속·돌풍(10m). 최대 풍속 14m/s 또는 돌풍 18m/s 이상이면 Closed, 10m/s·14m/s 이상이면 Caution.</li>
-      <li><b>특보·도선</b>: 기상특보(종합) 화면은 자바스크립트로만 표시되어 자동 수집이 되지 않습니다. 기상청 통보문 종합문의 특보 문구와 대산항도선사회 도선예보(씨텍 선석 MDH-21~26) 취소 여부로 보완합니다.</li>
+      <li><b>특보·도선</b>: 기상특보(종합) 화면은 자바스크립트로만 표시되어 자동 수집이 되지 않습니다. 기상청 통보문 종합문의 특보 문구와 대산항도선사회 도선예보(씨텍 선석 MDH-21~26) 취소 여부로 보완합니다. <b>아카이브(2023~2025)에는 특보·도선이 반영되지 않았습니다.</b></li>
+      <li><b>선박 지도</b>: MarineTraffic AIS embed(외부) — 차단 환경에서는 모달의 ‘새 탭에서 열기’를 사용하세요.</li>
       <li>판정은 참고용이며, 실제 접안·운항 결정은 씨텍 부두와 도선사 판단을 따릅니다. 최종 갱신은 하루 3회(05:35 · 11:35 · 17:35 KST)입니다.</li>
     </ul>
   </footer>
 </main>
+
+<!-- 실시간 선박(AIS) 모달 -->
+<div class="ais-wrap" id="aisWrap" hidden>
+  <div class="ais-bg" data-ais-close></div>
+  <div class="ais-modal" role="dialog" aria-modal="true" aria-labelledby="aisTitle">
+    <div class="ais-hd">
+      <div class="ais-ttl">
+        <h3 id="aisTitle">대산항 AIS</h3>
+        <p id="aisSub">MarineTraffic 실시간 선박</p>
+      </div>
+      <div class="ais-hd-r">
+        <a class="btn ais-ext" id="aisExt" href="#" target="_blank" rel="noopener noreferrer">새 탭에서 열기 ↗</a>
+        <button class="ais-x" type="button" data-ais-close aria-label="닫기">✕</button>
+      </div>
+    </div>
+    <div class="ais-body">
+      <div class="ais-load" id="aisLoad"><span class="spin"></span>해상 선박 지도를 불러오는 중…</div>
+      <iframe id="aisFrame" title="MarineTraffic 실시간 선박 지도" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen hidden></iframe>
+    </div>
+    <div class="ais-foot">
+      <span id="aisFoot">출처 MarineTraffic AIS · 지도가 비어 있으면 ‘새 탭에서 열기’를 눌러 주세요.</span>
+    </div>
+  </div>
+</div>
 
 <!-- 모바일 날짜 상세 시트 -->
 <div class="sheet-wrap" id="sheetWrap" hidden>
@@ -93,6 +130,6 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=14"></script>
+<script src="assets/app.js?v=15"></script>
 </body>
 </html>

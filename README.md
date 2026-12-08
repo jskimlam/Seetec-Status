@@ -4,7 +4,8 @@
 기존 `2026 씨텍상황판`은 파고(2.5m) 하나만 보고 Open/Closed를 정했지만, 이 앱은 **파고 + 해무(시정·이슬점차) + 풍속·돌풍 + 기상특보·도선예보**를 함께 묶어 오전/오후별로 `Open` / `Caution` / `Closed` 3단계로 판정합니다.
 
 - 앱: <https://jskimlam.github.io/Seetec-Status/>
-- 데이터: `data/latest.json` (오늘~+7일), `data/history.json` (2026-01-01~오늘 연간 재판정)
+- 데이터: `data/latest.json` (오늘~+7일), `data/history.json` (2026-01-01~오늘 연간 재판정), `data/archive-2023.json` ~ `data/archive-2025.json` (과거 아카이브)
+- 실시간 선박: 헤더의 **🚢 대산항 AIS** · **⚓ 여수 중흥부두 AIS** → MarineTraffic embed 모달
 
 ## 판정 기준
 
@@ -15,6 +16,23 @@
 | **Open** | 위 조건 모두 미해당 |
 
 슬롯은 **오전 00–11시 / 오후 12–23시(KST)** 이고, `wave_only_status`에 기존 방식(파고 2.5m) 판정을 함께 남겨 비교할 수 있습니다.
+
+## 연도 선택 (2023 / 2024 / 2025 / 2026)
+
+달력 위 연도 탭으로 2023~2025 아카이브를 봅니다. 기본은 2026(`data/history.json`)만 불러오고, 아카이브 연도를 처음 누를 때만 해당 JSON을 `fetch`해 캐시합니다. 아카이브 모드에서는 상단에 `아카이브 모드 · 기상청 시트 없음(해상 모델 보정 파고 + 재분석 기상 기준)` 배지가 뜹니다.
+
+### 2023~2025 파고 보정 (분위 보정, quantile mapping)
+
+2023~2025년은 `2026 씨텍상황판` 시트가 없어 **Open-Meteo Marine API**(`wave_height`, 37.05/126.35)를 씁니다. 모델 파고는 시트 파고보다 계통적으로 낮아(2026년 683슬롯 대조: 중앙값 0.28m vs 1.5m) 원값을 그대로 쓰면 Closed 판정이 거의 사라집니다. 그래서 2026년 (시트 high ↔ 같은 슬롯 Marine API high) 쌍으로 분위 전이함수를 만들어, 2023~2025 모델 파고를 **2026년 시트 파고 분포의 같은 분위수 값**으로 치환합니다.
+
+- 2026년 대조 성능: 상관 0.753 · RMSE 0.593m · 판정 일치 73.8% · Closed 슬롯 101 vs 시트 123
+- 표기: 각 슬롯 `wave.source = "보정모델"`(UI `해상모델 보정(추정)`), 원값은 `wave.model_raw`, 보정 계수·분위 knot 은 각 JSON의 `calibration`
+- 기상·바람·해무는 2026년과 **동일한** Open-Meteo Archive API·판정 규칙(`judge_slot` 재사용)이고, **특보·도선예보는 반영되지 않습니다**.
+
+```bash
+python3 scripts/build_archive.py                      # 2023~2025 생성 + 결측 검증
+python3 scripts/build_archive.py --calibration-only   # 보정 지표만 출력
+```
 
 ## 데이터 파이프라인
 
@@ -37,21 +55,26 @@ python3 scripts/update_status.py --out data
 > 앱(Pickle)의 GitHub 연결에 `workflows` 권한이 없어 워크플로 파일은 자동으로 만들 수 없습니다.
 > GitHub 웹에서 `.github/workflows/update.yml` 경로로 새 파일을 만들어 `docs/update-workflow.yml` 내용을 붙여 넣으면 그 시점부터 자동 갱신이 시작됩니다.
 > 그 전까지는 `python3 scripts/update_status.py --out data` 를 수동(또는 다른 자동화로) 실행하면 됩니다.
+> 아카이브(`data/archive-*.json`)는 과거 고정 데이터라 자동 갱신 대상이 아닙니다(`git add data/` 로 함께 보존).
 
 ## 구성
 
 ```
-index.html                웹 앱 (GitHub Pages)
-assets/style.css          스타일
-assets/app.js             화면 렌더링 (오늘 판정 · 7일 예보 · 연간 리포트)
-scripts/update_status.py  수집·판정 파이프라인
-docs/update-workflow.yml GitHub Actions 워크플로(.github/workflows/로 옮겨 등록)
-data/latest.json          오늘~+7일 판정 + 요약
-data/history.json         연간 재판정 이력 + 월별 요약
+index.html                 웹 앱 (GitHub Pages)
+assets/style.css           스타일
+assets/app.js              화면 렌더링 (오늘 판정 · 7일 예보 · 연간 리포트 · 연도 탭 · AIS 모달)
+scripts/update_status.py   수집·판정 파이프라인
+scripts/build_archive.py   2023~2025 아카이브 생성(분위 보정 파고)
+docs/update-workflow.yml   GitHub Actions 워크플로(.github/workflows/로 옮겨 등록)
+data/latest.json           오늘~+7일 판정 + 요약
+data/history.json          2026 연간 재판정 이력 + 월별 요약
+data/archive-YYYY.json     2023~2025 아카이브 판정 이력 (보정 추정 파고)
 ```
 
 ## 주의
 
 - 판정은 참고용입니다. 실제 접안·운항 결정은 씨텍 부두와 도선사 판단을 따릅니다.
 - 과거 구간의 해무는 시정 관측자료가 없어 이슬점차·습도·풍속으로 추정한 값입니다(비가 오는 시간은 제외).
+- 2023~2025 파고는 **모델 보정 추정값**입니다. 2026년 시트 분포에 맞춘 것이므로 개별 날짜의 실제 파고와 다를 수 있고, 특보·도선 취소도 반영되지 않았습니다.
+- MarineTraffic 지도는 외부 iframe으로, 삽입이 차단되는 환경에서는 모달의 ‘새 탭에서 열기’를 사용합니다.
 - 기존 `2026 씨텍상황판` 시트와 `jskimlam/seetec-port-status` 리포지토리는 **읽기 전용**으로만 참조하며 수정하지 않습니다.

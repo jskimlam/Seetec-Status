@@ -10,16 +10,39 @@
     Closed:  { cls: 'closed',  label: 'Closed',  ko: '폐쇄' },
   };
   const REASON_CLS = { '파고': 'wave', '강풍': 'wind', '해무': 'fog', '특보': 'adv', '도선': 'pilot' };
-  const WAVE_SRC = { '시트': '씨텍상황판', '기상청': '기상청 해상예보', '해상모델': '해상모델(참고)' };
+  const WAVE_SRC = {
+    '시트': '씨텍상황판', '기상청': '기상청 해상예보', '해상모델': '해상모델(참고)',
+    '보정모델': '해상모델 보정(추정)',
+  };
+  const YEARS = [2023, 2024, 2025, 2026];
+  const ARCHIVE_YEARS = [2023, 2024, 2025];
+  const AIS = {
+    daesan: {
+      name: '대산항 AIS',
+      sub: '대산항 · 씨텍 부두 인근 실시간 선박 (37.0175, 126.3542)',
+      src: 'https://www.marinetraffic.com/en/ais/embed/zoom:13/centery:37.0175/centerx:126.3542/shownames:true/maptype:4/',
+      ext: 'https://www.marinetraffic.com/en/ais/home/centerx:126.3542/centery:37.0175/zoom:13',
+    },
+    yeosu: {
+      name: '여수 중흥부두 AIS',
+      sub: '여수 중흥부두 · 이일켐 탱크 터미널 인근 (34.8407, 127.6740)',
+      src: 'https://www.marinetraffic.com/en/ais/embed/zoom:14/centery:34.8407/centerx:127.6740/shownames:true/maptype:4/',
+      ext: 'https://www.marinetraffic.com/en/ais/home/centerx:127.6740/centery:34.8407/zoom:14',
+    },
+  };
   const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
   const MONTH_FILTERS = [
     ['all', '전체'], ['closed', 'Closed'], ['caution', 'Caution'],
     ['fog', '해무 영향'], ['wind', '강풍 영향'], ['diff', '파고 단독과 차이'],
   ];
 
-  const S = { month: null, filter: 'all', sel: null };
+  const S = { year: 2026, month: null, filter: 'all', sel: null };
   let LATEST = null, HISTORY = null, IDX = {};
+  let HISTORY_MAIN = null;                 // 2026(현재) 이력 — 아카이브 전환에도 보존
+  const ARCH = {};                          // 연도별 아카이브 캐시
   const MQ = () => window.matchMedia('(max-width: 980px)').matches;
+  const isArchive = () => ARCHIVE_YEARS.includes(S.year);
+  const thisYear = () => Number((LATEST && LATEST.year) || 2026);
 
   /* ------------------------------------------------ helpers */
   const num = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v)) ? '—' : Number(v).toFixed(d);
@@ -64,7 +87,23 @@
   function renderHeader() {
     const st = $('#stamp');
     if (!LATEST) { st.innerHTML = ''; return; }
+    if (isArchive() && HISTORY && HISTORY.generated_at) {
+      st.innerHTML = `<b>${HISTORY.year} 아카이브</b><span>data/archive-${HISTORY.year}.json · ${esc((HISTORY.generated_at || '').slice(0, 10))} 생성</span>`;
+      return;
+    }
     st.innerHTML = `<b>${esc(LATEST.generated_kst)} 갱신</b><span>하루 3회 · 05:35 / 11:35 / 17:35 KST</span>`;
+  }
+
+  /* ------------------------------------------------ 아카이브 배지 */
+  function renderArchiveBadge() {
+    const el = $('#archBadge');
+    if (!el) return;
+    if (!isArchive() || !HISTORY) { el.hidden = true; el.innerHTML = ''; return; }
+    const t = (HISTORY.summary && HISTORY.summary.totals) || {};
+    el.hidden = false;
+    el.innerHTML = `<b>아카이브 모드 · ${HISTORY.year}년</b>
+      <span>기상청 시트 없음(해상 모델 보정 파고 + 재분석 기상 기준)</span>
+      <em>Closed ${t.closed_days ?? '—'}일 · 파고 단독 ${t.wave_closed_days ?? '—'}일 · 해무 추가 ${t.fog_extra_days ?? '—'}일 · 특보·도선 미반영</em>`;
   }
 
   /* ------------------------------------------------ 상단 요약 바 */
@@ -72,6 +111,29 @@
     const t = todayISO();
     const day = IDX[t];
     const host = $('#overview');
+
+    /* 아카이브(2023~2025): 오늘 대신 연간 요약 — 달력은 바로 아래에서 그린다 */
+    if (isArchive() && HISTORY && HISTORY.summary) {
+      const tot = HISTORY.summary.totals || {};
+      host.innerHTML = `
+        <div class="ov-today">
+          <div class="ov-date">아카이브 <b>${HISTORY.year}</b> <span>${esc((HISTORY.start || '').slice(5))} – ${esc((HISTORY.end || '').slice(5))}</span></div>
+          <div class="ov-pills">
+            <span class="ov-pill closed"><i class="pd"></i>Closed ${tot.closed_days ?? '—'}일</span>
+            <span class="ov-pill caution"><i class="pd"></i>Caution ${tot.caution_days ?? '—'}일</span>
+          </div>
+        </div>
+        <div class="ov-metrics">
+          <span class="om"><i>파고 단독</i><b>${tot.wave_closed_days ?? '—'}<em>일</em></b></span>
+          <span class="om"><i>해무 추가</i><b>${tot.fog_extra_days ?? '—'}<em>일</em></b></span>
+          <span class="om"><i>강풍 추가</i><b>${tot.wind_extra_days ?? '—'}<em>일</em></b></span>
+          <span class="om"><i>파고단독과 차이</i><b>${tot.diff_days ?? '—'}<em>일</em></b></span>
+        </div>
+        <div class="ov-note">해상 모델 보정 파고(추정) · 재분석 기상 · 검증용 아카이브</div>
+        <div class="ov-days"></div>`;
+      return;
+    }
+
     if (!day) {
       host.innerHTML = '<div class="ov-empty">오늘 자료가 없습니다.</div>';
       return;
@@ -124,6 +186,19 @@
   }
 
   /* ------------------------------------------------ controls */
+  function renderYears() {
+    const host = $('#years');
+    if (!host) return;
+    host.innerHTML = YEARS.map(y => `<button type="button" role="tab" aria-selected="${S.year === y}"
+      class="chip y${S.year === y ? ' on' : ''}${ARCHIVE_YEARS.includes(y) ? ' arch' : ''}" data-year="${y}">${y}</button>`).join('');
+    const hint = $('#yearHint');
+    if (hint) {
+      hint.innerHTML = isArchive()
+        ? '<span class="yh-arch">아카이브</span> 시트 없음 · 해상모델 보정 파고'
+        : '<span class="yh-live">현재</span> 시트 · 기상청 · 해상모델';
+    }
+  }
+
   function monthKeys(m) {
     return Object.keys(IDX).filter(k => Number(k.slice(5, 7)) === m).sort();
   }
@@ -158,9 +233,10 @@
     $('#months').innerHTML = Array.from({ length: 12 }, (_, i) => i + 1).map(m => {
       const mm = months[m - 1];
       const has = mm && (mm.closed_slots + mm.caution_slots + mm.open_slots) > 0;
+      const mark = (S.year === thisYear() && m === monthNow) ? '<i class="cmd"></i>' : '';
       return `<button type="button" role="tab" aria-selected="${S.month === m}"
         class="chip m${S.month === m ? ' on' : ''}${has ? '' : ' nodata'}" data-month="${m}">
-        ${m === monthNow ? '<i class="cmd"></i>' : ''}${m}월</button>`;
+        ${mark}${m}월</button>`;
     }).join('');
 
     $('#filters').innerHTML = MONTH_FILTERS.map(([k, label]) =>
@@ -232,7 +308,7 @@
   }
 
   function buildCalendar(month) {
-    const y = Number(todayISO().slice(0, 4));
+    const y = S.year;
     const daysInMonth = new Date(Date.UTC(y, month, 0)).getUTCDate();
     const lead = new Date(Date.UTC(y, month - 1, 1)).getUTCDay(); // 일요일 시작
     const cells = [];
@@ -267,9 +343,14 @@
       </div>`;
 
     if (!day) {
+      const inRange = HISTORY && HISTORY.start && HISTORY.end
+        ? (iso >= HISTORY.start && iso <= HISTORY.end)
+        : false;
       return `<div class="dp">${head}
         <div class="dp-empty">이 날짜의 판정 자료가 없습니다.
-          <div class="tiny">${iso > t ? '예보 범위(+7일)를 벗어난 날짜입니다.' : '연간 재판정 범위(2026-01-01~) 밖의 날짜입니다.'}</div>
+          <div class="tiny">${iso > t ? '예보 범위(+7일)를 벗어난 날짜입니다.'
+            : inRange ? '이 날짜는 원천 자료가 비어 있습니다.'
+            : `판정 범위(${esc((HISTORY && HISTORY.start) || '')}~${esc((HISTORY && HISTORY.end) || '')}) 밖의 날짜입니다.`}</div>
         </div></div>`;
     }
 
@@ -322,9 +403,11 @@
       </table>
       <div class="dp-foot">
         Closed 기준 · 파고 2.5m · 풍속 14m/s · 돌풍 18m/s · 시정 1km 미만<br>
-        ${iso < t
-          ? '과거 시정은 관측자료가 없어 이슬점차·습도·안개코드로 추정했습니다.'
-          : '예보 구간은 시정·풍속 예보를 그대로 반영합니다.'}
+        ${isArchive()
+          ? `아카이브(${HISTORY.year}) · 파고는 해상모델 보정 <b>추정</b>값 · 재분석 기상 · 특보·도선 미반영`
+          : iso < t
+            ? '과거 시정은 관측자료가 없어 이슬점차·습도·안개코드로 추정했습니다.'
+            : '예보 구간은 시정·풍속 예보를 그대로 반영합니다.'}
       </div>
     </div>`;
   }
@@ -350,6 +433,58 @@
     setTimeout(() => { wrap.hidden = true; }, 170);
   }
 
+  /* ------------------------------------------------ AIS 모달 */
+  let aisTimer = 0;
+
+  function openAis(key) {
+    const cfg = AIS[key];
+    if (!cfg) return;
+    const wrap = $('#aisWrap');
+    if (!wrap) return;
+
+    $('#aisTitle').textContent = cfg.name;
+    $('#aisSub').textContent = cfg.sub;
+    $('#aisExt').href = cfg.ext;
+
+    const frame = $('#aisFrame');
+    const load = $('#aisLoad');
+    load.hidden = false;
+    load.innerHTML = '<span class="spin"></span>해상 선박 지도를 불러오는 중…';
+    frame.hidden = false;
+
+    wrap.hidden = false;
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => wrap.classList.add('open'));
+
+    if (frame.dataset.src !== cfg.src) {
+      frame.dataset.src = cfg.src;
+      frame.dataset.loaded = '';
+      frame.addEventListener('load', () => {
+        frame.dataset.loaded = '1';
+        load.hidden = true;
+      }, { once: true });
+      frame.src = cfg.src;                       // lazy-load: 처음 열 때만 로드
+      clearTimeout(aisTimer);
+      aisTimer = setTimeout(() => {
+        if (!frame.dataset.loaded) {
+          load.innerHTML = '지도 응답이 늦어지고 있습니다. 화면이 비어 있으면 ‘새 탭에서 열기’를 눌러 주세요.';
+        }
+      }, 12000);
+    } else if (frame.dataset.loaded) {
+      load.hidden = true;
+    }
+  }
+
+  function closeAis() {
+    const wrap = $('#aisWrap');
+    if (!wrap || wrap.hidden) return;
+    clearTimeout(aisTimer);
+    wrap.classList.remove('open');
+    const sheet = $('#sheetWrap');
+    if (!sheet || sheet.hidden) document.body.style.overflow = '';
+    setTimeout(() => { wrap.hidden = true; }, 180);
+  }
+
   /* ------------------------------------------------ selection */
   function select(iso, opts = {}) {
     S.sel = iso;
@@ -368,7 +503,14 @@
     const base = S.sel || todayISO();
     const d = new Date(`${base}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() + Number(v));
-    select(d.toISOString().slice(0, 10));
+    const iso = d.toISOString().slice(0, 10);
+    const first = (HISTORY && HISTORY.start) || null;
+    const last = (S.year === thisYear() && LATEST && LATEST.days && LATEST.days.length)
+      ? LATEST.days[LATEST.days.length - 1].date
+      : (HISTORY && HISTORY.end) || null;
+    if (first && iso < first) return;
+    if (last && iso > last) return;
+    select(iso);
   }
 
   /* ------------------------------------------------ yearly / footer */
@@ -382,11 +524,26 @@
       <div class="stat accent-fog"><div class="k">해무로 추가 포착</div><div class="v">${t.fog_extra_days}<i>일</i></div><div class="s">해무 판정 ${t.fog_slots}슬롯</div></div>
       <div class="stat accent-wind"><div class="k">강풍으로 추가 포착</div><div class="v">${t.wind_extra_days}<i>일</i></div><div class="s">강풍 판정 ${t.wind_slots}슬롯</div></div>
       <div class="stat accent-diff"><div class="k">파고 단독과 차이</div><div class="v">${t.diff_days}<i>일</i></div><div class="s">${t.diff_slots}슬롯</div></div>`;
-    $('#yearSummary').innerHTML = `2026년 연간 리포트
+    $('#yearSummary').innerHTML = `${HISTORY.year}년 연간 리포트
       <span>종합 Closed ${t.closed_days}일 · 파고 단독 ${t.wave_closed_days}일 · 차이 ${t.diff_days}일</span>`;
+    const range = $('#yearRange');
+    if (range) {
+      range.innerHTML = isArchive()
+        ? `${esc(HISTORY.start)} ~ ${esc(HISTORY.end)} · 파고 단독(2.5m, 보정 추정) 판정과 종합 판정 비교 · 특보·도선 미반영`
+        : `${esc(HISTORY.start)} ~ 오늘 · 파고 단독(2.5m) 판정과 종합 판정 비교`;
+    }
   }
 
   function renderFooter() {
+    if (isArchive() && HISTORY) {
+      $('#srcline').innerHTML = [
+        '<span class="bad">씨텍상황판 시트 없음</span>',
+        '<span>기상 재분석 ✓</span>',
+        '<span>해상모델 보정 ✓</span>',
+        '<span class="bad">특보·도선 미반영</span>',
+      ].join('') + `<span>기준 ${esc((HISTORY.generated_at || '').slice(0, 16).replace('T', ' '))} 생성</span>`;
+      return;
+    }
     const inp = (LATEST && LATEST.inputs) || {};
     const line = (k, label) => {
       const s = inp[k];
@@ -404,6 +561,17 @@
   function wire() {
     const refresh = $('#refresh');
     if (refresh) refresh.addEventListener('click', boot);
+
+    const yearsEl = $('#years');
+    if (yearsEl) yearsEl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-year]');
+      if (!b) return;
+      setYear(Number(b.dataset.year));
+    });
+
+    document.querySelectorAll('[data-ais]').forEach(b => {
+      b.addEventListener('click', () => openAis(b.dataset.ais));
+    });
 
     $('#months').addEventListener('click', (e) => {
       const b = e.target.closest('[data-month]');
@@ -449,10 +617,11 @@
       const nav = e.target.closest('[data-nav]');
       if (nav) { navDate(nav.dataset.nav); return; }
       if (e.target.closest('[data-sheet-close]')) closeSheet();
+      if (e.target.closest('[data-ais-close]')) closeAis();
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeSheet();
+      if (e.key === 'Escape') { closeAis(); closeSheet(); }
     });
 
     let raf = 0;
@@ -464,23 +633,70 @@
     });
   }
 
-  /* ------------------------------------------------ boot */
+  /* ------------------------------------------------ 연도 전환 · boot */
+  function rebuildIDX() {
+    IDX = {};
+    const days = [...((HISTORY && HISTORY.days) || [])];
+    if (S.year === thisYear() && LATEST && LATEST.days) days.push(...LATEST.days);
+    days.forEach(d => { IDX[d.date] = d; });
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderOverview();
+    renderYears();
+    renderControls();
+    renderCalendar();
+    if (S.sel) renderPanel(S.sel);
+    renderYear();
+    renderFooter();
+    renderArchiveBadge();
+  }
+
+  async function setYear(y) {
+    if (y === S.year) return;
+    if (ARCHIVE_YEARS.includes(y) && !ARCH[y]) {
+      const prev = S.year;
+      S.year = y;
+      renderYears();
+      const cal = $('#calendar');
+      if (cal) cal.innerHTML = '<div class="cal-load"><span class="spin"></span>'
+        + `${y}년 아카이브를 불러오는 중…</div>`;
+      try {
+        ARCH[y] = await getJSON(`data/archive-${y}.json`);
+      } catch (e) {
+        S.year = prev;
+        renderAll();
+        const ms = $('#monthstat');
+        if (ms) ms.innerHTML = `<span class="err-inline">${y}년 아카이브를 불러오지 못했습니다. (${esc(e.message)})</span>`;
+        console.error(e);
+        return;
+      }
+    }
+    S.year = y;
+    HISTORY = ARCH[y] || HISTORY_MAIN;
+    rebuildIDX();
+    S.filter = 'all';
+    S.month = Number(todayISO().slice(5, 7));
+    const def = defaultSel(S.month);
+    S.sel = def || null;
+    closeSheet();
+    renderAll();
+  }
+
   async function boot() {
     try {
       const [l, h] = await Promise.all([getJSON('data/latest.json'), getJSON('data/history.json')]);
-      LATEST = l; HISTORY = h;
-      IDX = {};
-      [...(HISTORY.days || []), ...(LATEST.days || [])].forEach(d => { IDX[d.date] = d; });
+      LATEST = l;
+      HISTORY_MAIN = h;
+      S.year = thisYear();
+      ARCH[S.year] = h;
+      HISTORY = h;
+      rebuildIDX();
       const t = LATEST.today || todayISO();
       S.month = Number(t.slice(5, 7));
       S.sel = t;
-      renderHeader();
-      renderOverview();
-      renderControls();
-      renderCalendar();
-      renderPanel(t);
-      renderYear();
-      renderFooter();
+      renderAll();
       document.body.classList.add('ready');
     } catch (e) {
       $('#overview').innerHTML = `<div class="err">데이터를 불러오지 못했습니다. (${esc(e.message)})<br>

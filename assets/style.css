@@ -327,6 +327,70 @@ footer ul{margin:8px 0 0;padding-left:15px}
 .err{padding:12px 14px;border-radius:10px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#ffc9c9;font-size:12.5px}
 .skel{height:30px;border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));background-size:200% 100%;animation:sh 1.3s infinite}
 @keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.spin{
+  display:inline-block;width:14px;height:14px;border-radius:50%;flex:0 0 auto;
+  border:2px solid rgba(255,255,255,.18);border-top-color:var(--accent);
+  animation:sp .8s linear infinite;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+.cal-load{display:flex;align-items:center;justify-content:center;gap:8px;padding:64px 12px;color:var(--txt-2);font-size:12px}
+.err-inline{color:#fca5a5;font-weight:700}
+
+/* ---------- AIS 버튼 ---------- */
+.ais-btns{display:flex;gap:5px}
+.btn.ais{
+  display:inline-flex;align-items:center;gap:5px;
+  border-color:rgba(56,189,248,.32);background:rgba(56,189,248,.12);color:#d7f2ff;font-weight:800;
+}
+.btn.ais:hover{background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.55)}
+.btn.ais .ai{font-size:13px;line-height:1}
+
+/* ---------- AIS 모달 ---------- */
+.ais-wrap{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
+.ais-wrap[hidden]{display:none}
+.ais-bg{position:absolute;inset:0;background:rgba(3,6,12,.78);backdrop-filter:blur(3px)}
+.ais-modal{
+  position:relative;width:min(1100px,100%);height:min(78vh,760px);
+  display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(180deg,#101c2d,#0a1320);border:1px solid var(--line-2);border-radius:16px;
+  box-shadow:0 24px 70px rgba(0,0,0,.6);
+  transform:translateY(10px) scale(.99);opacity:.6;transition:transform .18s,opacity .18s;
+}
+.ais-wrap.open .ais-modal{transform:none;opacity:1}
+.ais-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line)}
+.ais-ttl h3{margin:0;font-size:14px;font-weight:900;letter-spacing:-.2px}
+.ais-ttl p{margin:2px 0 0;font-size:10.5px;color:var(--txt-3)}
+.ais-hd-r{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.ais-ext{text-decoration:none;font-size:11px;padding:5px 9px;white-space:nowrap}
+.ais-x{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--txt-2);cursor:pointer}
+.ais-x:hover{background:rgba(255,255,255,.13);color:#fff}
+.ais-body{position:relative;flex:1;min-height:0;background:#06121f}
+.ais-body iframe{display:block;width:100%;height:100%;border:0}
+.ais-body iframe[hidden]{display:none}
+.ais-load{
+  position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:0 18px;text-align:center;font-size:12px;color:var(--txt-2);background:#071320;
+}
+.ais-load[hidden]{display:none}
+.ais-foot{padding:6px 13px;border-top:1px solid var(--line);font-size:10px;color:var(--txt-3)}
+
+/* ---------- 연도 탭 · 아카이브 배지 ---------- */
+.yearbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px dashed var(--line)}
+.years{display:flex;gap:4px;flex-wrap:wrap}
+.chip.y{font-size:12px;padding:4px 12px;border-radius:8px;letter-spacing:.2px;font-weight:900;font-variant-numeric:tabular-nums}
+.chip.y.arch:not(.on){color:var(--txt-2);border-style:dashed}
+.chip.y.on{background:linear-gradient(180deg,rgba(56,189,248,.3),rgba(56,189,248,.14));border-color:rgba(56,189,248,.65);color:#eaf9ff;box-shadow:0 0 0 1px rgba(56,189,248,.25) inset}
+.year-hint{font-size:10px;color:var(--txt-3);margin-left:auto;white-space:nowrap}
+.year-hint .yh-arch{color:#fbbf24;font-weight:900}
+.year-hint .yh-live{color:var(--open);font-weight:900}
+.arch-badge{
+  display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:10px;padding:7px 12px;
+  border-radius:10px;border:1px solid rgba(247,177,58,.32);background:rgba(247,177,58,.09);
+  color:#ffe2b8;font-size:11px;line-height:1.45;
+}
+.arch-badge[hidden]{display:none}
+.arch-badge b{color:#ffcf7a;font-size:11.5px}
+.arch-badge em{font-style:normal;margin-left:auto;color:rgba(255,226,184,.7);font-size:10.5px}
 
 /* ---------- responsive ---------- */
 @media(max-width:1080px){
@@ -347,6 +411,20 @@ footer ul{margin:8px 0 0;padding-left:15px}
   h1 small{font-size:9.5px}
   .mark{width:30px;height:30px;font-size:15px}
   .stamp span{display:none}
+  .ais-btns{order:-1;width:100%}
+  .btn.ais{flex:1;justify-content:center;padding:6px 8px;font-size:11.5px}
+  .btn.ais .ai{font-size:12px}
+  .ais-wrap{padding:8px;align-items:stretch}
+  .ais-modal{height:min(86vh,760px);border-radius:13px}
+  .ais-ttl h3{font-size:13px}
+  .ais-ttl p{font-size:9.5px}
+  .ais-hd{padding:9px 10px}
+  .ais-ext{font-size:10px;padding:5px 7px}
+  .arch-badge{font-size:10.5px;padding:6px 10px}
+  .arch-badge em{margin-left:0;width:100%}
+  .yearbar{gap:6px}
+  .chip.y{font-size:11px;padding:3px 9px}
+  .year-hint{display:none}
   .ov{padding:8px 10px;gap:6px 10px}
   .ov-date{font-size:11px}
   .ov-date b{font-size:14px}
