@@ -834,6 +834,7 @@
     window.addEventListener('resize', () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
+        centerChip($('#months'));
         if (!MQ()) { closeSheet(); if (S.sel) renderPanel(S.sel); }
       });
     });
@@ -858,6 +859,8 @@
     renderYear();
     renderFooter();
     renderArchiveBadge();
+    // 레이아웃(스크롤바) 확정 후 선택 월 칩이 한 줄 스크롤 안에 보이게 다시 맞춤
+    requestAnimationFrame(() => centerChip($('#months')));
   }
 
   async function setYear(y) {
