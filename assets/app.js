@@ -46,7 +46,7 @@
   let LATEST = null, HISTORY = null, IDX = {};
   let HISTORY_MAIN = null;                 // 2026(현재) 이력 — 아카이브 전환에도 보존
   const ARCH = {};                          // 연도별 아카이브 캐시
-  const MQ = () => window.matchMedia('(max-width: 679px)').matches;
+  const MQ = () => window.matchMedia('(max-width: 559px)').matches;
   const isArchive = () => ARCHIVE_YEARS.includes(S.year);
   const thisYear = () => Number((LATEST && LATEST.year) || 2026);
 

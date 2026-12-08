@@ -7,7 +7,7 @@
 <title>대산 씨텍 포트 클로징 판정 · SEETEC Status</title>
 <meta name="description" content="대산항 씨텍(SEETEC) 부두 종합 포트 클로징 판정 — 파고·해무·강풍·기상특보·도선예보를 묶어 오전/오후 Open·Caution·Closed 판정을 달력 한 화면에서 보여줍니다. 2023~2025 아카이브와 대산항·여수 중흥부두 AIS 지도를 함께 봅니다.">
 <script>try{var th=localStorage.getItem('seetec-theme');if(th==='dark'||th==='light'||th==='steel')document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
-<link rel="stylesheet" href="assets/style.css?v=29">
+<link rel="stylesheet" href="assets/style.css?v=30">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
 </head>
 <body>
@@ -23,8 +23,8 @@
     </div>
     <div class="hd-right">
       <div class="ais-btns" aria-label="실시간 선박 지도">
-        <button class="btn ais" type="button" data-ais="daesan" title="대산항 인근 실시간 선박(MarineTraffic AIS)"><span class="ai">🚢</span>대산항 AIS</button>
-        <button class="btn ais" type="button" data-ais="yeosu" title="여수 중흥부두 인근 실시간 선박(MarineTraffic AIS)"><span class="ai">⚓</span>여수 중흥부두 AIS</button>
+        <button class="btn ais" type="button" data-ais="daesan" title="대산항 인근 실시간 선박(MarineTraffic AIS)" aria-label="대산항 AIS"><span class="ai">🚢</span><span class="ais-full">대산항 AIS</span><span class="ais-short">대산</span></button>
+        <button class="btn ais" type="button" data-ais="yeosu" title="여수 중흥부두 인근 실시간 선박(MarineTraffic AIS)" aria-label="여수 중흥부두 AIS"><span class="ai">⚓</span><span class="ais-full">여수 중흥부두 AIS</span><span class="ais-short">여수</span></button>
       </div>
       <div class="stamp" id="stamp"></div>
       <button class="btn theme" id="theme" type="button" title="색상 테마 바꾸기 (스틸그레이 → 딥다크 → 라이트)">🎨 <span id="themeName">스틸</span></button>
@@ -162,6 +162,6 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=29"></script>
+<script src="assets/app.js?v=30"></script>
 </body>
 </html>
