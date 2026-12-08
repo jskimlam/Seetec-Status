@@ -7,7 +7,7 @@
 <title>대산 씨텍 포트 클로징 판정 · SEETEC Status</title>
 <meta name="description" content="대산항 씨텍(SEETEC) 부두 종합 포트 클로징 판정 — 파고·해무·강풍·기상특보·도선예보를 묶어 오전/오후 Open·Caution·Closed 판정을 달력 한 화면에서 보여줍니다. 2023~2025 아카이브와 대산항·여수 중흥부두 AIS 지도를 함께 봅니다.">
 <script>try{var th=localStorage.getItem('seetec-theme');if(th==='dark'||th==='light'||th==='steel')document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
-<link rel="stylesheet" href="assets/style.css?v=27">
+<link rel="stylesheet" href="assets/style.css?v=28">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
 </head>
 <body>
@@ -43,7 +43,7 @@
   <!-- 아카이브 모드 안내 배지 -->
   <div class="arch-badge" id="archBadge" hidden></div>
 
-  <!-- 왼쪽: 달력 · 오른쪽: 상세/7일예보/선박지도 -->
+  <!-- 왼쪽: 달력 · 오른쪽: 선박지도/7일예보/선택 날짜 상세 -->
   <div class="layout" id="layout">
     <section class="cal-col">
       <div class="card cal-card">
@@ -80,19 +80,7 @@
     </section>
 
     <aside class="detail-col">
-      <!-- 1) 선택 날짜 상세 판정 -->
-      <div class="detail-panel card" id="detailPanel" aria-live="polite"></div>
-
-      <!-- 2) 향후 7일 포트 클로징 예보 -->
-      <section class="card fc-card" id="fcCard" aria-label="향후 7일 포트 클로징 예보" hidden>
-        <div class="fc-hd">
-          <h3>향후 7일 포트 클로징 예보</h3>
-          <span class="fc-sub" id="fcSub"></span>
-        </div>
-        <div class="fc-grid" id="fcGrid"></div>
-      </section>
-
-      <!-- 3) 실시간 MarineTraffic 선박 지도 -->
+      <!-- 1) 실시간 MarineTraffic 선박 지도 (첫 화면 맨 위) -->
       <section class="card ais-card" id="aisCard" aria-label="실시간 선박 지도">
         <div class="ais-card-hd">
           <div class="ais-card-ttl">
@@ -110,6 +98,18 @@
         </div>
         <div class="ais-card-foot">출처 MarineTraffic AIS · 지도가 비어 있으면 ‘크게 보기’를 눌러 주세요.</div>
       </section>
+
+      <!-- 2) 향후 7일 포트 클로징 예보 (지도 바로 아래) -->
+      <section class="card fc-card" id="fcCard" aria-label="향후 7일 포트 클로징 예보" hidden>
+        <div class="fc-hd">
+          <h3>향후 7일 포트 클로징 예보</h3>
+          <span class="fc-sub" id="fcSub"></span>
+        </div>
+        <div class="fc-grid" id="fcGrid"></div>
+      </section>
+
+      <!-- 3) 선택 날짜 상세 판정 (7일 예보 아래 · 스크롤해서 확인) -->
+      <div class="detail-panel card" id="detailPanel" aria-live="polite"></div>
     </aside>
   </div>
 
@@ -162,6 +162,6 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=27"></script>
+<script src="assets/app.js?v=28"></script>
 </body>
 </html>

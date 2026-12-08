@@ -539,9 +539,9 @@ footer ul{margin:8px 0 0;padding-left:15px}
 }
 /* 680~1400px: 50:50 좌우 달력 셀이 좁아 셀 안 원인은 파고 수치로 압축 (가로 넘침 0) */
 @media(min-width:680px) and (max-width:1400px){
-  .cell{min-height:66px;padding:3px 3px 4px;border-radius:7px}
-  .cell.empty{min-height:66px}
-  .cal-grid{gap:3px;grid-auto-rows:minmax(66px,1fr)}
+  .cell{min-height:68px;padding:3px 3px 4px;border-radius:7px}
+  .cell.empty{min-height:68px}
+  .cal-grid{gap:3px;grid-auto-rows:minmax(68px,1fr)}
   .cal-wd{gap:3px}
   .cal-wd div{font-size:9.5px}
   .dn{font-size:11.5px}
@@ -567,6 +567,68 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .dp-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
   .dp{padding:11px 12px 12px}
   .detail-panel .dp-foot{font-size:9.5px}
+
+  /* ---- 첫 화면 압축: 헤더 + 오늘 요약 + 달력 전체 + 지도 + 7일 예보 ---- */
+  .topbar{padding:6px 0 6px}
+  .hd{gap:8px}
+  .brand{gap:8px}
+  .mark{width:30px;height:30px;border-radius:9px;font-size:15px}
+  h1{font-size:15px}
+  h1 small{font-size:9.5px;margin-top:1px;letter-spacing:.2px}
+  .hd-right{gap:6px}
+  .btn{padding:5px 9px;font-size:11.5px;border-radius:8px}
+  .btn.ais{padding:4px 8px;font-size:11px;gap:4px}
+  .btn.ais .ai{font-size:12px}
+  .stamp{font-size:10px;line-height:1.25}
+  .stamp b{font-size:11px}
+  /* 헤더 AIS 버튼은 오른쪽 지도 카드 탭·크게 보기와 중복이라 넓은 화면에서는 접는다 */
+  .ais-btns{display:none}
+
+  .ov{margin-top:8px;padding:6px 12px;min-height:0;gap:5px 12px;border-radius:11px}
+  .ov-date{font-size:11px}
+  .ov-date b{font-size:14px}
+  .ov-date span{font-size:11px}
+  .ov-pill{height:22px;font-size:10.5px;padding:0 8px}
+  .ov-metrics{gap:11px}
+  .om b{font-size:12.5px}
+  .om i{font-size:10px}
+  .ov-note{font-size:10.5px;padding:2px 8px}
+
+  .layout{margin-top:8px;gap:10px;align-items:start}
+  .cal-col{gap:10px}
+  .detail-col{gap:8px}
+
+  .cal-card{padding:8px 9px 9px}
+  .cal-top{gap:3px;margin-bottom:4px}
+  .yearbar{padding-bottom:3px;gap:4px}
+  .chip.y{font-size:11px;padding:3px 9px}
+  .months{gap:3px}
+  .chip{font-size:10.5px;padding:3px 7px;border-radius:7px}
+  .cal-row2{gap:3px}
+  .filters{gap:3px}
+  .chip.f{font-size:10px;padding:2px 6px}
+  .cal-wd{margin-bottom:3px}
+  .cal-grid{gap:3px;grid-auto-rows:minmax(68px,1fr)}
+  .cell{min-height:68px}
+  .cell.empty{min-height:68px}
+  .legend{margin-top:6px;font-size:9.5px;gap:8px}
+  .yearly summary{padding:8px 0 7px;font-size:12px}
+
+  /* 실시간 선박 지도: 첫 화면 맨 위 · 약 240~270px */
+  .ais-card{flex:0 0 auto;height:clamp(250px,31vh,270px);min-height:0}
+  .ais-card-hd{padding:7px 10px 6px}
+  .ais-card-ttl h3{display:flex;align-items:baseline;gap:6px;min-width:0}
+  .ais-card-ttl h3 small{display:inline;margin-top:0;font-size:9px;min-width:0}
+  .ais-tabs{margin-top:5px}
+  .ais-tab{padding:3px 6px;font-size:10px}
+  .ais-embed{min-height:0}
+  .ais-card-foot{padding:4px 10px;font-size:9px}
+
+  .fc-card{padding:7px 9px 8px}
+  .fc-hd{margin-bottom:5px}
+  .fc-day{padding:3px 2px 4px}
+
+  #detailPanel{scroll-margin-top:8px}
 }
 @media(max-width:640px){
   body{padding-bottom:24px}

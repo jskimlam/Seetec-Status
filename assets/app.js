@@ -798,7 +798,13 @@
     const fcGrid = $('#fcGrid');
     if (fcGrid) fcGrid.addEventListener('click', (e) => {
       const b = e.target.closest('[data-date]');
-      if (b) select(b.dataset.date);
+      if (!b) return;
+      select(b.dataset.date);
+      // 넓은 화면: 7일 예보 아래의 선택 날짜 상세로 부드럽게 이동
+      if (!MQ()) {
+        const dp = $('#detailPanel');
+        if (dp) dp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     });
 
     document.addEventListener('click', (e) => {
