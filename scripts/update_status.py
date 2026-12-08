@@ -14,6 +14,11 @@
 사용
   python3 scripts/update_status.py            # 전체 갱신
   python3 scripts/update_status.py --offline  # 네트워크 없이 로컬 파일만(테스트)
+  python3 scripts/update_status.py --sync-sheet  # 갱신 후 구글 시트 `종합판정` 탭과 동기화(로컬·gog 필요)
+
+수동판정
+data/manual.json 의 수동판정(`종합판정` 탭 M·N열)을 마지막에 덮어쓴다.
+파일이 없거나 gog 가 없는 환경(GitHub Actions)에서도 그대로 동작한다.
 """
 
 from __future__ import annotations
@@ -92,6 +97,8 @@ TH = {
 
 WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"]
 SLOTS = ("오전", "오후")
+MANUAL_STATUSES = ("Open", "Caution", "Closed")
+MANUAL_FILE = "manual.json"        # 구글 시트 `종합판정` M·N열에서 가져온 수동판정(gog 불필요)
 
 
 # ---------------------------------------------------------------- 유틸
@@ -698,6 +705,60 @@ def build_summary(days: list[dict], until: date) -> dict:
     }
 
 
+# ---------------------------------------------------------------- 8) 수동판정(시트 종합판정 M·N열)
+def load_manual(out_dir: str) -> dict:
+    """data/manual.json — {date: {'오전': {'status','note'}, '오후': {...}}}"""
+    path = os.path.join(out_dir, MANUAL_FILE)
+    try:
+        with open(path, encoding="utf-8") as f:
+            payload = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except Exception as e:  # noqa: BLE001
+        print(f"[!] {path} 읽기 실패: {e}")
+        return {}
+    ov = payload.get("overrides") if isinstance(payload, dict) else None
+    return ov if isinstance(ov, dict) else {}
+
+
+def apply_manual(days: list[dict], overrides: dict) -> int:
+    """수동판정을 슬롯에 덮어쓴다. 자동판정은 auto_status/auto_reasons 로 보존.
+
+    최종 `status` 는 수동판정을 쓰므로 요약·달력·필터가 모두 최종 판정을 따른다.
+    수동메모만 있고 판정이 비어 있으면 메모만 붙인다(자동판정 유지).
+    """
+    if not overrides:
+        return 0
+    applied = 0
+    for day in days:
+        per = overrides.get(day.get("date") or "")
+        if not isinstance(per, dict):
+            continue
+        for slot, key in (("오전", "am"), ("오후", "pm")):
+            ov = per.get(slot)
+            if not isinstance(ov, dict):
+                continue
+            slot_data = day.get(key)
+            if not slot_data:
+                continue
+            status = str(ov.get("status") or "").strip()
+            status = next((s for s in MANUAL_STATUSES if s.lower() == status.lower()), None)
+            note = str(ov.get("note") or "").strip()
+            if not status and not note:
+                continue
+            slot_data.setdefault("auto_status", slot_data.get("status"))
+            slot_data.setdefault("auto_reasons", list(slot_data.get("reasons") or []))
+            if status:
+                slot_data["manual_status"] = status
+                slot_data["manual"] = True
+                slot_data["status"] = status
+                slot_data["overridden"] = status != slot_data.get("auto_status")
+            if note:
+                slot_data["manual_note"] = note
+            applied += 1
+    return applied
+
+
 # ---------------------------------------------------------------- main
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -705,6 +766,8 @@ def main() -> int:
     ap.add_argument("--offline", action="store_true", help="로컬 파일만 사용")
     ap.add_argument("--sheet-file", default="downloads/seetec_getdata.json")
     ap.add_argument("--kma-file", default="downloads/kma_latest.pdf")
+    ap.add_argument("--sync-sheet", action="store_true",
+                    help="갱신 후 구글 시트 `종합판정` 탭과 양방향 동기화(gog 필요·로컬용)")
     args = ap.parse_args()
 
     now = now_kst()
@@ -746,6 +809,11 @@ def main() -> int:
             )
         days.append(day)
         d += timedelta(days=1)
+
+    manual = load_manual(args.out)
+    manual_applied = apply_manual(days, manual)
+    if manual:
+        print(f"[i] 수동판정 {len(manual)}일치 적용 — {manual_applied}슬롯")
 
     summary = build_summary(days, today)
 
@@ -811,6 +879,16 @@ def main() -> int:
           f"/ 판정차이 {t['diff_days']}일")
     for k, v in states.items():
         print(f"    - {k}: {'OK' if v.get('ok') else 'FAIL'} {v.get('note','')}")
+
+    if args.sync_sheet:
+        # gog(구글 계정)가 없는 환경에서는 조용히 넘어간다 — JSON 갱신은 이미 끝났다.
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import sync_sheet  # noqa: F401  (지연 import: requests·gog 없는 환경 보호)
+            rc = sync_sheet.main([])
+            print(f"[i] 시트 동기화 종료(rc={rc})")
+        except Exception as e:  # noqa: BLE001
+            print(f"[!] 시트 동기화 건너뜀: {type(e).__name__}: {e}")
     return 0
 
 

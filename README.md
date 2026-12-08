@@ -89,6 +89,37 @@ python3 scripts/update_status.py --out data
 > 그 전까지는 `python3 scripts/update_status.py --out data` 를 수동(또는 다른 자동화로) 실행하면 됩니다.
 > 아카이브(`data/archive-*.json`)는 과거 고정 데이터라 자동 갱신 대상이 아닙니다(`git add data/` 로 함께 보존).
 
+## 종합판정 시트 연동 (자동 ↔ 수동 양방향)
+
+`2026 씨텍상황판` 스프레드시트(`1wRwpyXuzoCSYqsI6mq47RHG4t68SwMmI5HldKAcXZzE`)에 **`종합판정`** 탭을 두고 앱과 양방향으로 맞춥니다. 기존 `시트1`은 그대로 둡니다(이 앱은 `시트1`도 읽기만 합니다).
+
+| 열 | 내용 | 쓰는 주체 |
+|---|---|---|
+| A 날짜 · B 구분 | `YYYY-MM-DD` / `오전`·`오후` | 앱(자동) |
+| C~I | 최저·최고파고, 최대풍속·돌풍, 최저시정, 이슬점차, 해무시간 | 앱(자동) |
+| J 특보/도선 | `특보`, `도선` (없으면 빈칸) | 앱(자동) |
+| K 자동판정 · L 판정사유 | 앱의 자동 판정(`Open`/`Caution`/`Closed`)과 사유 | 앱(자동) |
+| **M 수동판정** | 드롭다운 `Open`/`Caution`/`Closed` — **진수 님이 직접** | 사람 |
+| **N 수동메모** | 사유 메모 | 사람 |
+| O 최종판정 | `=IF(M<>"",M,K)` | 수식 |
+
+- 사람이 만지는 곳은 **M·N열뿐**입니다. 동기화 스크립트는 A~L과 O만 갱신하고 M·N은 절대 덮어쓰지 않습니다.
+- M열에 값이 있으면 앱의 최종 판정이 그 값으로 바뀌고, 원래 자동판정은 `auto_status`로 보존되어 앱에 **`수동`** 배지와 `자동 Closed` 같은 비교, N열 메모가 함께 표시됩니다.
+- 수동판정은 `data/manual.json`에 저장됩니다. GitHub Actions는 gog 없이 이 파일만 읽어 매 갱신마다 다시 적용하므로, 시트를 고친 뒤 한 번 동기화해 두면 이후 자동 갱신에서도 수동판정이 유지됩니다.
+
+```bash
+python3 scripts/update_status.py --sync-sheet   # 오늘 판정 갱신 + 시트 읽기/쓰기 한 번에 (로컬)
+python3 scripts/sync_sheet.py                   # 수동판정 읽기 → 앱 반영 → 자동판정 쓰기
+python3 scripts/sync_sheet.py --pull-only       # 시트 → 앱만
+python3 scripts/sync_sheet.py --push-only       # 앱 → 시트만 (A:L, O)
+python3 scripts/sync_sheet.py --init            # (최초 1회) 탭 생성 + 헤더·서식·드롭다운 + 전체 적재
+python3 scripts/sync_sheet.py --status          # 행 수·수동판정 건수 확인
+```
+
+- `--init`이 만드는 서식: 1행 고정·A~B열 고정, 헤더 진한 남색 굵은 흰 글씨, 열 너비 자동, M열 드롭다운(비우면 자동판정 사용 안내), K·M·O열 상태별 색(Closed 빨강 / Caution 주황 / Open 초록).
+- Sheets 읽기 할당량(429)이 막히면 `sync_sheet.py`는 자동으로 `gog drive download --format xlsx`(할당량 미사용)로 탭을 읽어 넘어갑니다.
+- gog(구글 계정 연결)가 없는 환경(GitHub Actions)에서는 `update_status.py`가 `data/manual.json`만으로 동작합니다. 시트 쓰기는 로컬에서 실행할 때만 일어납니다.
+
 ## 구성
 
 ```
@@ -99,7 +130,9 @@ icons/                     앱 아이콘 192·512·애플터치 180·파비콘 3
 scripts/make_icons.py      아이콘 생성 스크립트 (Pillow)
 assets/style.css           스타일
 assets/app.js              화면 렌더링 (오늘 판정 · 7일 예보 카드 · 상세 · 연간 리포트 · 연도 탭 · AIS 임베드/모달 · 테마)
-scripts/update_status.py   수집·판정 파이프라인
+scripts/update_status.py   수집·판정 파이프라인 (--sync-sheet 로 시트 연동)
+scripts/sync_sheet.py      종합판정 탭 ↔ 앱 수동판정 양방향 동기화 (gog)
+data/manual.json           시트 M·N열에서 가져온 수동판정·메모 (Actions에서도 재적용)
 scripts/build_archive.py   2023~2025 아카이브 생성(분위 보정 파고)
 docs/update-workflow.yml   GitHub Actions 워크플로(.github/workflows/로 옮겨 등록)
 data/latest.json           오늘~+7일 판정 + 요약
@@ -113,4 +146,4 @@ data/archive-YYYY.json     2023~2025 아카이브 판정 이력 (보정 추정 �
 - 과거 구간의 해무는 시정 관측자료가 없어 이슬점차·습도·풍속으로 추정한 값입니다(비가 오는 시간은 제외).
 - 2023~2025 파고는 **모델 보정 추정값**입니다. 2026년 시트 분포에 맞춘 것이므로 개별 날짜의 실제 파고와 다를 수 있고, 특보·도선 취소도 반영되지 않았습니다.
 - MarineTraffic 지도는 외부 iframe으로, 삽입이 차단되는 환경에서는 모달의 ‘새 탭에서 열기’를 사용합니다.
-- 기존 `2026 씨텍상황판` 시트와 `jskimlam/seetec-port-status` 리포지토리는 **읽기 전용**으로만 참조하며 수정하지 않습니다.
+- `2026 씨텍상황판`의 `시트1`·다른 탭과 `jskimlam/seetec-port-status` 리포지토리는 **읽기 전용**입니다. 이 앱이 쓰는 곳은 새로 만든 `종합판정` 탭의 A~L·O열뿐이고, **M 수동판정·N 수동메모는 사람만 고칩니다**.

@@ -63,6 +63,10 @@
   const wd = (iso) => WEEK[new Date(`${iso}T00:00:00+09:00`).getDay()];
   const todayISO = () => (LATEST && LATEST.today) || new Date().toISOString().slice(0, 10);
   const stat = (st) => STATUS[st] || { cls: 'none', label: '—', ko: '자료 없음' };
+  /* 시트 `종합판정` 탭 M열(수동판정)이 적용된 슬롯 — 작은 '수' 표시 */
+  const manualDot = (s) => (s && s.manual)
+    ? `<i class="mtag" title="수동 판정(시트 종합판정 M열)${s.auto_status ? ' · 자동 ' + s.auto_status : ''}">수</i>`
+    : '';
   const peak = (...vals) => {
     const v = vals.filter(x => x !== null && x !== undefined && !Number.isNaN(x));
     return v.length ? Math.max(...v) : null;
@@ -234,8 +238,8 @@
       <div class="ov-today">
         <div class="ov-date">오늘 <b>${mmdd(t)}</b> <span>${wd(t)}</span></div>
         <div class="ov-pills">
-          <span class="ov-pill ${sa.cls}"><i class="pd"></i>AM ${sa.label}</span>
-          <span class="ov-pill ${sp.cls}"><i class="pd"></i>PM ${sp.label}</span>
+          <span class="ov-pill ${sa.cls}"><i class="pd"></i>AM ${sa.label}${a.manual ? ' 수동' : ''}</span>
+          <span class="ov-pill ${sp.cls}"><i class="pd"></i>PM ${sp.label}${p.manual ? ' 수동' : ''}</span>
         </div>
       </div>
       <div class="ov-metrics">
@@ -359,11 +363,11 @@
       ? rs.map(ico).join('')
       : ico(rs[0]) + `<span class="rmore" title="${rs.slice(1).join('·')}">+${rs.length - 1}</span>`;
     const slotKo = label === 'AM' ? '오전' : '오후';
-    const title = `${slotKo} ${m.label}${rs.length ? ' · ' + rs.join('·') : ''}`;
+    const title = `${slotKo} ${m.label}${s.manual ? ' (수동)' : ''}${rs.length ? ' · ' + rs.join('·') : ''}`;
     const wv = s.wave && s.wave.high != null
       ? `<span class="pw">${Number(s.wave.high).toFixed(1)}<i class="pu">m</i></span>` : '';
     return `<div class="pill ${cls}" title="${esc(title)}">
-      <span class="pl"><i class="pd"></i>${label}</span>
+      <span class="pl"><i class="pd"></i>${label}${manualDot(s)}</span>
       <span class="pr">${tags}</span>${wv}</div>`;
   }
 
@@ -454,8 +458,10 @@
         : '<span class="tiny">임계값 미달</span>';
       return `<div class="dp-slot ${m.cls}">
         <div class="dp-slot-k">${label}</div>
-        <div class="dp-slot-st">${m.label}</div>
+        <div class="dp-slot-st">${m.label}${s.manual ? '<i class="mtag">수동</i>' : ''}</div>
         <div class="dp-slot-r">${tags}</div>
+        ${s.manual ? `<div class="dp-slot-man">수동 판정${s.auto_status ? ` · 자동 ${s.auto_status}` : ''}</div>` : ''}
+        ${s.manual_note ? `<div class="dp-slot-memo">${esc(s.manual_note)}</div>` : ''}
       </div>`;
     };
 
@@ -469,6 +475,9 @@
     const kmaWave = (k) => k ? nv(nvWave(k.high), `${num(k.low)}~${num(k.high)}m`, NV_TIP.wave) : '—';
     const kmaWind = (k) => k ? nv(nvWind(k.wind_max), `${k.wind_min ?? '—'}~${k.wind_max ?? '—'}m/s`, NV_TIP.wind) : '—';
     const rows = [
+      ...((a.manual || p.manual)
+        ? [['자동판정', a.auto_status || a.status || '—', p.auto_status || p.status || '—']]
+        : []),
       ['파고 단독 판정', a.wave_only_status || '—', p.wave_only_status || '—'],
       ['시트 판정 (기존)', a.sheet_status || '—', p.sheet_status || '—'],
       ['기상청 예보 파고', kmaWave(kmaA), kmaWave(kmaP)],
