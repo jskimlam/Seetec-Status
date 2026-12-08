@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#17202e">
+<meta name="theme-color" content="#2c3a4f">
 <title>대산 씨텍 포트 클로징 판정 · SEETEC Status</title>
 <meta name="description" content="대산항 씨텍(SEETEC) 부두 종합 포트 클로징 판정 — 파고·해무·강풍·기상특보·도선예보를 묶어 오전/오후 Open·Caution·Closed 판정을 달력 한 화면에서 보여줍니다. 2023~2025 아카이브와 대산항·여수 중흥부두 AIS 지도를 함께 봅니다.">
-<link rel="stylesheet" href="assets/style.css?v=21">
+<script>try{var th=localStorage.getItem('seetec-theme');if(th==='dark'||th==='light'||th==='steel')document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css?v=22">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
 </head>
 <body>
@@ -26,6 +27,7 @@
         <button class="btn ais" type="button" data-ais="yeosu" title="여수 중흥부두 인근 실시간 선박(MarineTraffic AIS)"><span class="ai">⚓</span>여수 중흥부두 AIS</button>
       </div>
       <div class="stamp" id="stamp"></div>
+      <button class="btn theme" id="theme" type="button" title="색상 테마 바꾸기 (스틸그레이 → 딥다크 → 라이트)">🎨 <span id="themeName">스틸</span></button>
       <button class="btn" id="refresh" type="button">새로고침</button>
     </div>
   </div>
@@ -41,8 +43,8 @@
   <!-- 아카이브 모드 안내 배지 -->
   <div class="arch-badge" id="archBadge" hidden></div>
 
-  <!-- 달력 + 선택 날짜 상세 -->
-  <div class="layout">
+  <!-- 왼쪽: 달력 · 오른쪽: 상세/7일예보/선박지도 -->
+  <div class="layout" id="layout">
     <section class="cal-col">
       <div class="card cal-card">
         <div class="cal-top">
@@ -68,18 +70,48 @@
           <span class="lg-hint">위 AM(00–11시) · 아래 PM(12–23시) · 점선 테두리 = 예보</span>
         </div>
       </div>
+
+      <!-- 하단 컴팩트 연간 리포트 -->
+      <details class="yearly card" id="yearly">
+        <summary id="yearSummary">2026년 연간 리포트</summary>
+        <div class="stats" id="stats"></div>
+        <p class="tiny" id="yearRange">2026-01-01 ~ 오늘 · 파고 단독(2.5m) 판정과 종합 판정 비교</p>
+      </details>
     </section>
 
     <aside class="detail-col">
+      <!-- 1) 선택 날짜 상세 판정 -->
       <div class="detail-panel card" id="detailPanel" aria-live="polite"></div>
+
+      <!-- 2) 향후 7일 포트 클로징 예보 -->
+      <section class="card fc-card" id="fcCard" aria-label="향후 7일 포트 클로징 예보" hidden>
+        <div class="fc-hd">
+          <h3>향후 7일 포트 클로징 예보</h3>
+          <span class="fc-sub" id="fcSub"></span>
+        </div>
+        <div class="fc-grid" id="fcGrid"></div>
+      </section>
+
+      <!-- 3) 실시간 MarineTraffic 선박 지도 -->
+      <section class="card ais-card" id="aisCard" aria-label="실시간 선박 지도">
+        <div class="ais-card-hd">
+          <div class="ais-card-ttl">
+            <h3>실시간 선박 지도 <small id="aisEmbedSub">대산항 · 씨텍 부두 인근</small></h3>
+            <button class="btn ais-big" id="aisBig" type="button" data-ais-open title="지도를 크게 봅니다">크게 보기 ⤢</button>
+          </div>
+          <div class="ais-tabs" role="tablist" aria-label="선박 지도 지역">
+            <button class="ais-tab on" type="button" role="tab" aria-selected="true" data-ais-tab="daesan">🚢 대산항</button>
+            <button class="ais-tab" type="button" role="tab" aria-selected="false" data-ais-tab="yeosu">⚓ 여수 중흥부두</button>
+          </div>
+        </div>
+        <div class="ais-embed" id="aisEmbed">
+          <div class="ais-load" id="aisEmbedLoad"><span class="spin"></span>선박 지도를 불러오는 중…</div>
+          <iframe id="aisEmbedFrame" title="MarineTraffic 실시간 선박 지도(대산항)" loading="lazy" referrerpolicy="no-referrer-when-downgrade" hidden></iframe>
+        </div>
+        <div class="ais-card-foot">출처 MarineTraffic AIS · 지도가 비어 있으면 ‘크게 보기’를 눌러 주세요.</div>
+      </section>
     </aside>
   </div>
-
-  <details class="yearly card">
-    <summary id="yearSummary">2026년 연간 리포트</summary>
-    <div class="stats" id="stats"></div>
-    <p class="tiny" id="yearRange">2026-01-01 ~ 오늘 · 파고 단독(2.5m) 판정과 종합 판정 비교</p>
-  </details>
 
   <footer>
     <h4>데이터 출처</h4>
@@ -130,6 +162,6 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=21"></script>
+<script src="assets/app.js?v=22"></script>
 </body>
 </html>

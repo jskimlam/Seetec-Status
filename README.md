@@ -7,6 +7,12 @@
 - 데이터: `data/latest.json` (오늘~+7일), `data/history.json` (2026-01-01~오늘 연간 재판정), `data/archive-2023.json` ~ `data/archive-2025.json` (과거 아카이브)
 - 실시간 선박: 헤더의 **🚢 대산항 AIS** · **⚓ 여수 중흥부두 AIS** → MarineTraffic embed 모달
 
+### 화면 구성 (v22~)
+
+- **폴드8 펼친 화면·데스크톱(680px 이상)**: 좌 50% 달력(연도·월 탭, 필터, 월간 통계, 하단 컴팩트 연간 리포트) · 우 50% 3단(선택 날짜 상세 판정 → 향후 7일 포트 클로징 예보 → 대산항/여수 중흥부두 실시간 선박 지도 탭).
+- **폴드8 커버화면·일반 모바일(680px 미만)**: 기존 1열 달력 + 날짜 탭 하단 시트.
+- **테마 버튼(🎨)**: 미디엄 스틸그레이(기본) → 딥다크 → 소프트라이트 순환, `localStorage`에 저장.
+
 ## 판정 기준
 
 | 단계 | 조건 |
@@ -76,7 +82,7 @@ python3 scripts/update_status.py --out data
 ```
 index.html                 웹 앱 (GitHub Pages)
 assets/style.css           스타일
-assets/app.js              화면 렌더링 (오늘 판정 · 7일 예보 · 연간 리포트 · 연도 탭 · AIS 모달)
+assets/app.js              화면 렌더링 (오늘 판정 · 7일 예보 카드 · 상세 · 연간 리포트 · 연도 탭 · AIS 임베드/모달 · 테마)
 scripts/update_status.py   수집·판정 파이프라인
 scripts/build_archive.py   2023~2025 아카이브 생성(분위 보정 파고)
 docs/update-workflow.yml   GitHub Actions 워크플로(.github/workflows/로 옮겨 등록)

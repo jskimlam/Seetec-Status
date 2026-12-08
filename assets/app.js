@@ -30,6 +30,11 @@
       ext: 'https://www.marinetraffic.com/en/ais/home/centerx:127.6740/centery:34.8407/zoom:14',
     },
   };
+  const THEMES = [
+    { key: 'steel', name: '스틸', color: '#2c3a4f' },
+    { key: 'dark',  name: '딥다크', color: '#141d2b' },
+    { key: 'light', name: '라이트', color: '#e9eef5' },
+  ];
   const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
   const MONTH_FILTERS = [
     ['all', '전체'], ['closed', 'Closed'], ['caution', 'Caution'],
@@ -40,7 +45,7 @@
   let LATEST = null, HISTORY = null, IDX = {};
   let HISTORY_MAIN = null;                 // 2026(현재) 이력 — 아카이브 전환에도 보존
   const ARCH = {};                          // 연도별 아카이브 캐시
-  const MQ = () => window.matchMedia('(max-width: 980px)').matches;
+  const MQ = () => window.matchMedia('(max-width: 679px)').matches;
   const isArchive = () => ARCHIVE_YEARS.includes(S.year);
   const thisYear = () => Number((LATEST && LATEST.year) || 2026);
 
@@ -110,6 +115,29 @@
     if (diff === 2) return '모레';
     if (diff === -1) return '어제';
     return `${wd(iso)}요일`;
+  }
+
+  /* ------------------------------------------------ 테마 (스틸그레이 ↔ 딥다크 ↔ 라이트) */
+  function currentTheme() {
+    const t = document.documentElement.getAttribute('data-theme');
+    return THEMES.some(x => x.key === t) ? t : 'steel';
+  }
+
+  function applyTheme(key) {
+    const th = THEMES.find(x => x.key === key) || THEMES[0];
+    document.documentElement.setAttribute('data-theme', th.key);
+    try { localStorage.setItem('seetec-theme', th.key); } catch (e) { /* 사생활 보호 모드 등 */ }
+    const nm = $('#themeName');
+    if (nm) nm.textContent = th.name;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', th.color);
+    const b = $('#theme');
+    if (b) b.title = `색상 테마: ${th.name} · 누르면 다음 테마`;
+  }
+
+  function cycleTheme() {
+    const i = THEMES.findIndex(x => x.key === currentTheme());
+    applyTheme(THEMES[(i + 1) % THEMES.length].key);
   }
 
   async function getJSON(url) {
@@ -459,6 +487,41 @@
     $('#detailPanel').innerHTML = detailHTML(iso || S.sel || todayISO());
   }
 
+  /* ------------------------------------------------ 향후 7일 포트 클로징 예보 */
+  function renderForecast() {
+    const card = $('#fcCard'), host = $('#fcGrid'), sub = $('#fcSub');
+    if (!card || !host) return;
+    const t = todayISO();
+    const live = !isArchive() && LATEST && LATEST.days;
+    const days = live ? LATEST.days.filter(d => d.date >= t).slice(0, 7) : [];
+    if (!days.length) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+    if (sub) {
+      sub.textContent = days.length > 1
+        ? `${mmdd(days[0].date)} ~ ${mmdd(days[days.length - 1].date)} · 탭해서 선택`
+        : `${mmdd(days[0].date)} · 탭해서 선택`;
+    }
+    host.innerHTML = days.map(d => {
+      const dow = new Date(`${d.date}T00:00:00Z`).getUTCDay();
+      const sa = stat(d.am && d.am.status), sp = stat(d.pm && d.pm.status);
+      const wv = peak(d.am && d.am.wave && d.am.wave.high, d.pm && d.pm.wave && d.pm.wave.high);
+      const wdCls = dow === 0 ? ' sun' : dow === 6 ? ' sat' : '';
+      return `<button type="button" class="fc-day${d.date === S.sel ? ' on' : ''}${d.date === t ? ' today' : ''}"
+        data-date="${d.date}"
+        title="${dot(d.date)} 오전 ${(d.am && d.am.status) || '—'} · 오후 ${(d.pm && d.pm.status) || '—'}"
+        aria-label="${dot(d.date)} ${wd(d.date)}요일 오전 ${sa.label} 오후 ${sp.label}">
+        <span class="fc-wd${wdCls}">${wd(d.date)}</span>
+        <span class="fc-d">${Number(d.date.slice(8, 10))}</span>
+        <span class="fc-s ${sa.cls}">AM</span>
+        <span class="fc-s ${sp.cls}">PM</span>
+        ${wv != null ? `<span class="fc-wv">${Number(wv).toFixed(1)}m</span>` : ''}
+      </button>`;
+    }).join('');
+  }
+
   /* ------------------------------------------------ sheet */
   function openSheet(iso) {
     const wrap = $('#sheetWrap');
@@ -539,12 +602,62 @@
     setTimeout(() => { wrap.hidden = true; }, 180);
   }
 
+  /* ------------------------------------------------ 우측 임베드 선박 지도 (탭 전환·지연 로드) */
+  const AIS_EMB = { key: 'daesan', loaded: {} };
+
+  function setAisTab(key, opts = {}) {
+    if (!AIS[key]) return;
+    AIS_EMB.key = key;
+    document.querySelectorAll('[data-ais-tab]').forEach(b => {
+      const on = b.dataset.aisTab === key;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const sub = $('#aisEmbedSub');
+    if (sub) sub.textContent = key === 'daesan' ? '대산항 · 씨텍 부두 인근' : '여수 중흥부두 · 이일켐 인근';
+    if (!opts.silent) loadAisEmbed();
+  }
+
+  function loadAisEmbed() {
+    const card = $('#aisCard'), frame = $('#aisEmbedFrame'), load = $('#aisEmbedLoad');
+    if (!card || !frame || card.hidden) return;
+    const key = AIS_EMB.key, cfg = AIS[key];
+    if (!cfg) return;
+    if (frame.dataset.key === key && AIS_EMB.loaded[key]) {
+      if (load) load.hidden = true;
+      return;
+    }
+    frame.dataset.key = key;
+    frame.hidden = false;
+    if (load) {
+      load.hidden = false;
+      load.innerHTML = '<span class="spin"></span>선박 지도를 불러오는 중…';
+    }
+    frame.addEventListener('load', () => {
+      if (frame.dataset.key !== key) return;   // 탭을 빨리 바꾼 경우 이전 로드 이벤트는 무시
+      AIS_EMB.loaded[key] = true;
+      if (load) load.hidden = true;
+    }, { once: true });
+    frame.src = cfg.src;                        // 화면에 보일 때만 처음 로드
+  }
+
+  function watchAisEmbed() {
+    const card = $('#aisCard');
+    if (!card) return;
+    if (!('IntersectionObserver' in window)) { loadAisEmbed(); return; }
+    const io = new IntersectionObserver((ents) => {
+      if (ents.some(e => e.isIntersecting)) { loadAisEmbed(); io.disconnect(); }
+    }, { rootMargin: '240px' });
+    io.observe(card);
+  }
+
   /* ------------------------------------------------ selection */
   function select(iso, opts = {}) {
     S.sel = iso;
     const m = Number(iso.slice(5, 7));
     if (m !== S.month) { S.month = m; renderControls(); }
     renderCalendar();
+    renderForecast();
     if (MQ()) openSheet(iso);
     else renderPanel(iso);
     if (opts.scroll && MQ()) {
@@ -617,6 +730,15 @@
     const refresh = $('#refresh');
     if (refresh) refresh.addEventListener('click', boot);
 
+    const themeBtn = $('#theme');
+    if (themeBtn) themeBtn.addEventListener('click', cycleTheme);
+
+    document.querySelectorAll('[data-ais-tab]').forEach(b => {
+      b.addEventListener('click', () => setAisTab(b.dataset.aisTab));
+    });
+    const aisBig = $('#aisBig');
+    if (aisBig) aisBig.addEventListener('click', () => openAis(AIS_EMB.key));
+
     const yearsEl = $('#years');
     if (yearsEl) yearsEl.addEventListener('click', (e) => {
       const b = e.target.closest('[data-year]');
@@ -638,6 +760,7 @@
       if (def) S.sel = def;
       renderControls();
       renderCalendar();
+      renderForecast();
       if (!MQ() && S.sel) renderPanel(S.sel);
     });
 
@@ -666,6 +789,12 @@
       const b = e.target.closest('[data-date]');
       if (!b) return;
       select(b.dataset.date, { scroll: true });
+    });
+
+    const fcGrid = $('#fcGrid');
+    if (fcGrid) fcGrid.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-date]');
+      if (b) select(b.dataset.date);
     });
 
     document.addEventListener('click', (e) => {
@@ -702,6 +831,7 @@
     renderYears();
     renderControls();
     renderCalendar();
+    renderForecast();
     if (S.sel) renderPanel(S.sel);
     renderYear();
     renderFooter();
@@ -752,6 +882,8 @@
       S.month = Number(t.slice(5, 7));
       S.sel = t;
       renderAll();
+      setAisTab('daesan', { silent: true });
+      watchAisEmbed();
       document.body.classList.add('ready');
     } catch (e) {
       $('#overview').innerHTML = `<div class="err">데이터를 불러오지 못했습니다. (${esc(e.message)})<br>
@@ -761,5 +893,6 @@
   }
 
   wire();
+  applyTheme(currentTheme());
   boot();
 })();
