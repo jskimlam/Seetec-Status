@@ -332,8 +332,10 @@
     const m = stat(s.status);
     const cls = m.cls;
     const rs = s.reasons || [];
-    const tags = rs.slice(0, 2).map(r => `<span class="ri" title="${r}">${REASON_ICON[r] || '•'}</span>`).join('')
-      + (rs.length > 2 ? `<span class="rmore">+${rs.length - 2}</span>` : '');
+    const ico = (r) => `<span class="ri" title="${r}">${REASON_ICON[r] || '•'}</span>`;
+    const tags = rs.length <= 2
+      ? rs.map(ico).join('')
+      : ico(rs[0]) + `<span class="rmore" title="${rs.slice(1).join('·')}">+${rs.length - 1}</span>`;
     const slotKo = label === 'AM' ? '오전' : '오후';
     const title = `${slotKo} ${m.label}${rs.length ? ' · ' + rs.join('·') : ''}`;
     const wv = s.wave && s.wave.high != null
