@@ -844,3 +844,12 @@ footer ul{margin:8px 0 0;padding-left:15px}
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%);
   mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%);
 }
+
+/* ---------- iOS 홈 화면(standalone · black-translucent) 상태바 여백 ---------- */
+/* viewport-fit=cover + 반투명 상태바일 때 헤더가 시계·배터리 아래로 들어가지 않게 */
+@supports (padding: max(0px)) {
+  .topbar { padding-top: calc(11px + env(safe-area-inset-top, 0px)); }
+  @media (max-width: 559px) {
+    .topbar { padding-top: calc(6px + env(safe-area-inset-top, 0px)); }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "대산 씨텍 포트 클로징 판정",
+  "short_name": "씨텍 판정",
+  "description": "대산항 씨텍(SEETEC) 부두의 파고·해무·강풍·특보·도선예보를 묶어 오전/오후 Open·Caution·Closed를 판정하는 달력형 현황판",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#2c3a4f",
+  "theme_color": "#2c3a4f",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

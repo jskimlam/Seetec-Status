@@ -4,11 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2c3a4f">
+<meta name="application-name" content="씨텍 판정">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="씨텍 판정">
 <title>대산 씨텍 포트 클로징 판정 · SEETEC Status</title>
 <meta name="description" content="대산항 씨텍(SEETEC) 부두 종합 포트 클로징 판정 — 파고·해무·강풍·기상특보·도선예보를 묶어 오전/오후 Open·Caution·Closed 판정을 달력 한 화면에서 보여줍니다. 2023~2025 아카이브와 대산항·여수 중흥부두 AIS 지도를 함께 봅니다.">
 <script>try{var th=localStorage.getItem('seetec-theme');if(th==='dark'||th==='light'||th==='steel')document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
-<link rel="stylesheet" href="assets/style.css?v=35">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
+<link rel="stylesheet" href="assets/style.css?v=36">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 </head>
 <body>
 <header class="topbar">
@@ -162,6 +170,14 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=35"></script>
+<script src="assets/app.js?v=36"></script>
+<script>
+  // PWA: 홈 화면에 추가하면 주소창 없는 standalone으로 실행 (설치 조건: manifest + 아이콘 + 이 워커)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+</script>
 </body>
 </html>

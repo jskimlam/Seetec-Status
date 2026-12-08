@@ -4,6 +4,7 @@
 기존 `2026 씨텍상황판`은 파고(2.5m) 하나만 보고 Open/Closed를 정했지만, 이 앱은 **파고 + 해무(시정·이슬점차) + 풍속·돌풍 + 기상특보·도선예보**를 함께 묶어 오전/오후별로 `Open` / `Caution` / `Closed` 3단계로 판정합니다.
 
 - 앱: <https://jskimlam.github.io/Seetec-Status/>
+- 설치: 휴대폰(크롬·삼성 인터넷·iOS 사파리)에서 위 주소를 연 뒤 **홈 화면에 추가**하면 주소창 없는 standalone 앱으로 실행됩니다. 아이콘·이름은 `씨텍 판정`.
 - 데이터: `data/latest.json` (오늘~+7일), `data/history.json` (2026-01-01~오늘 연간 재판정), `data/archive-2023.json` ~ `data/archive-2025.json` (과거 아카이브)
 - 실시간 선박: 오른쪽(넓은 화면) 지도 카드의 **🚢 대산항** · **⚓ 여수 중흥부두** 탭 → MarineTraffic embed, ‘크게 보기’로 모달 확대. 모바일에서는 헤더의 **🚢 대산항 AIS** · **⚓ 여수 중흥부두 AIS** 버튼이 같은 모달을 엽니다.
 
@@ -55,6 +56,16 @@ python3 scripts/build_archive.py                      # 2023~2025 생성 + 결�
 python3 scripts/build_archive.py --calibration-only   # 보정 지표만 출력
 ```
 
+## PWA (홈 화면에 추가 · standalone)
+
+홈 화면에 추가했을 때 브라우저 주소창 없이 앱처럼 뜨도록 `manifest.webmanifest` + 서비스 워커(`sw.js`)로 구성했습니다(v36~).
+
+- **manifest**: 이름 `대산 씨텍 포트 클로징 판정`, 짧은 이름 `씨텍 판정`, `start_url`·`scope` `./`, `display: standalone`, `theme_color`·`background_color` `#2c3a4f`, 192·512 아이콘(`purpose: any maskable`).
+- **아이콘**(`icons/`): `icon-192.png` · `icon-512.png` · `apple-touch-icon.png`(180) · `favicon-32.png` — 스틸 블루그레이 배경에 컨테이너선과 파도를 그린 정사각 아이콘. `python3 scripts/make_icons.py`로 다시 만들 수 있습니다(Pillow 필요).
+- **서비스 워커**: 앱 셸을 설치 시 미리 캐시하되, 화면(`index.html`)·데이터(`data/*.json`)·CSS/JS는 **network-first**(4초 안에 응답이 없거나 실패할 때만 캐시 폴백)라 새 판정 데이터가 캐시에 가려지지 않습니다. 외부 MarineTraffic iframe은 가로채지 않습니다.
+- 설치 후에는 iOS 상태바(`black-translucent`) 아래로 헤더가 들어가지 않도록 `env(safe-area-inset-top)` 여백을 둡니다.
+- 코드를 고칠 때는 `index.html`의 `?v=`(CSS·JS)와 `sw.js`의 `VERSION`·`CORE`를 함께 올립니다.
+
 ## 데이터 파이프라인
 
 `scripts/update_status.py` (Python 3, requests·pypdf)
@@ -82,6 +93,10 @@ python3 scripts/update_status.py --out data
 
 ```
 index.html                 웹 앱 (GitHub Pages)
+manifest.webmanifest       PWA 매니페스트 (standalone 설치)
+sw.js                      서비스 워커 (network-first · 오프라인 폴백)
+icons/                     앱 아이콘 192·512·애플터치 180·파비콘 32
+scripts/make_icons.py      아이콘 생성 스크립트 (Pillow)
 assets/style.css           스타일
 assets/app.js              화면 렌더링 (오늘 판정 · 7일 예보 카드 · 상세 · 연간 리포트 · 연도 탭 · AIS 임베드/모달 · 테마)
 scripts/update_status.py   수집·판정 파이프라인
