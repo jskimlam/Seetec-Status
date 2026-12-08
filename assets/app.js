@@ -10,6 +10,7 @@
     Closed:  { cls: 'closed',  label: 'Closed',  ko: '폐쇄' },
   };
   const REASON_CLS = { '파고': 'wave', '강풍': 'wind', '해무': 'fog', '특보': 'adv', '도선': 'pilot' };
+  const REASON_ICON = { '파고': '🌊', '해무': '🌫️', '강풍': '💨', '특보': '⚠️', '도선': '⚓' };
   const WAVE_SRC = {
     '시트': '씨텍상황판', '기상청': '기상청 해상예보', '해상모델': '해상모델(참고)',
     '보정모델': '해상모델 보정(추정)',
@@ -331,8 +332,8 @@
     const m = stat(s.status);
     const cls = m.cls;
     const rs = s.reasons || [];
-    const tags = rs.slice(0, 2).map(r => `<span class="ptag">${r}</span>`).join('')
-      + (rs.length > 2 ? `<span class="ptag more">+${rs.length - 2}</span>` : '');
+    const tags = rs.slice(0, 2).map(r => `<span class="ri" title="${r}">${REASON_ICON[r] || '•'}</span>`).join('')
+      + (rs.length > 2 ? `<span class="rmore">+${rs.length - 2}</span>` : '');
     const slotKo = label === 'AM' ? '오전' : '오후';
     const title = `${slotKo} ${m.label}${rs.length ? ' · ' + rs.join('·') : ''}`;
     const wv = s.wave && s.wave.high != null
