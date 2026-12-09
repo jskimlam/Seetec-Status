@@ -191,7 +191,7 @@ def load_sheet(state: dict, offline_file: str | None = None) -> dict:
 
 # ---------------------------------------------------------------- 2) 파고: 기상청 해상예보(단기예보 통보문)
 def parse_kma_pdf(pdf_bytes: bytes, base_day: date) -> dict:
-    """서해중부 북쪽 안쪽먼바다 오늘~글피 오전/오후 파고·풍속 범위."""
+    """서해중부 남쪽 안쪽먼바다 오늘~글피 오전/오후 파고·풍속 범위."""
     if PdfReader is None:
         raise RuntimeError("pypdf 없음")
     reader = PdfReader(io.BytesIO(pdf_bytes))
@@ -210,10 +210,10 @@ def parse_kma_pdf(pdf_bytes: bytes, base_day: date) -> dict:
     if msum:
         summary = " ".join(msum.group(1).split())[:300]
 
-    start = text.find("북쪽\n안쪽먼바다")
+    start = text.find("남쪽\n안쪽먼바다")
     if start < 0:
-        raise RuntimeError("해상예보 구역(북쪽 안쪽먼바다) 미검출")
-    end = text.find("북쪽\n바깥먼바다", start)
+        raise RuntimeError("해상예보 구역(남쪽 안쪽먼바다) 미검출")
+    end = text.find("남쪽\n바깥먼바다", start)
     block = text[start: end if end > 0 else start + 4000]
     flat = " ".join(block.split())
     pairs = re.findall(r"(\d+(?:\.\d+)?)\s*~\s*(\d+(?:\.\d+)?)", flat)

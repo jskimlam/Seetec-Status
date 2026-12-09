@@ -81,7 +81,7 @@ python3 scripts/build_archive.py --calibration-only   # 보정 지표만 출력
 
 `scripts/update_status.py` (Python 3, requests·pypdf)
 
-1. **파고** — `2026 씨텍상황판` 구글 시트 GAS `getData`(읽기 전용) → 값이 없으면 기상청 단기예보 통보문(대전지방기상청, 서해중부 북쪽 안쪽먼바다) → 그래도 없으면 Open-Meteo Marine 참고치.
+1. **파고** — `2026 씨텍상황판` 구글 시트 GAS `getData`(읽기 전용) → 값이 없으면 기상청 단기예보 통보문(대전지방기상청, 서해중부 남쪽 안쪽먼바다) → 그래도 없으면 Open-Meteo Marine 참고치.
 2. **해무·바람** — Open-Meteo Archive(1/1~최근) + Forecast(최근 3일 과거~+7일, 시정 포함) 시간별 자료.
 3. **특보** — 기상청 통보문 종합문의 특보 문구(날씨누리 특보(종합) 화면은 자바스크립트 렌더링이라 서버 수집 불가).
 4. **도선** — 대산항도선사회 도선예보현황에서 씨텍 선석(`MDH-21`~`MDH-26`) 취소 여부.
