@@ -934,8 +934,8 @@
       marks += `<circle class="st-pt-cnt" cx="${p.x}" cy="${p.yc.toFixed(1)}" r="2.7">`
         + `<title>${p.r.month}월 Closed ${p.r.closed}슬롯</title></circle>`;
       marks += `<text class="st-lb-r" x="${p.x}" y="${(p.yr - 9).toFixed(1)}" text-anchor="middle">${Math.round(p.rate)}%</text>`;
-      // 건수 라벨은 점이 비율선보다 위면 위쪽, 아니면 아래쪽에 두어 두 라벨이 겹치지 않게 한다
-      const ly = p.yc < p.yr - 4 ? p.yc - 8 : p.yc + 14;
+      // 건수 라벨은 점이 비율선보다 위면 위, 아니면 아래 — 비율 라벨과 최소 24px 띄어 겹침을 막는다
+      const ly = Math.max(11, p.yc < p.yr ? Math.min(p.yc - 8, p.yr - 24) : Math.max(p.yc + 14, p.yr + 24));
       marks += `<text class="st-lb-c" x="${p.x}" y="${ly.toFixed(1)}" text-anchor="middle">${p.r.closed}</text>`;
     });
     const xl = P.map(p => `<text class="st-xlab" x="${p.x}" y="${H - 12}" text-anchor="middle">${p.r.month}</text>`).join('');
