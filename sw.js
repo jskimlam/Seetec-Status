@@ -8,7 +8,7 @@
  *       ② 실패·지연일 때만 직전 캐시로 폴백 (구버전 캐시 고착 방지)
  *       외부 도메인(MarineTraffic 지도 iframe 등)은 건드리지 않고 그대로 통과.
  */
-const VERSION = 'v42';
+const VERSION = 'v43';
 const CACHE = 'seetec-status-' + VERSION;
 const OFFLINE_TIMEOUT = 4000;
 

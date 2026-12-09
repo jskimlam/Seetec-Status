@@ -47,7 +47,7 @@
     if (libPromise) return libPromise;
     libPromise = new Promise((res, rej) => {
       const sc = document.createElement('script');
-      sc.src = 'assets/vendor/pptxgen.bundle.js?v=42';
+      sc.src = 'assets/vendor/pptxgen.bundle.js?v=43';
       sc.async = true;
       sc.onload = () => (window.PptxGenJS ? res() : rej(new Error('PPT 라이브러리 초기화 실패')));
       sc.onerror = () => { libPromise = null; rej(new Error('PPT 라이브러리를 불러오지 못했습니다(네트워크).')); };
