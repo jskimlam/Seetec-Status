@@ -47,7 +47,7 @@
     if (libPromise) return libPromise;
     libPromise = new Promise((res, rej) => {
       const sc = document.createElement('script');
-      sc.src = 'assets/vendor/pptxgen.bundle.js?v=44';
+      sc.src = 'assets/vendor/pptxgen.bundle.js?v=45';
       sc.async = true;
       sc.onload = () => (window.PptxGenJS ? res() : rej(new Error('PPT 라이브러리 초기화 실패')));
       sc.onerror = () => { libPromise = null; rej(new Error('PPT 라이브러리를 불러오지 못했습니다(네트워크).')); };
@@ -233,7 +233,8 @@
       { name: 'Closed (폐쇄)', labels: months.map(m => `${m}월`), values: closedVals },
     ], {
       x: I(L), y: I(5.60), w: I(IN), h: I(8.55),
-      barDir: 'col', barGrouping: 'clustered', barGapWidthPct: 45,
+      barDir: 'col', barGrouping: 'clustered',
+      barGapWidthPct: Math.round(Math.min(230, (40 * 12) / Math.max(1, chartMonths.length))),
       chartColors: [C.open, C.closed],
       showLegend: true, legendPos: 't', legendFontFace: FONT, legendFontSize: 8.6, legendColor: C.ink,
       showValue: true, dataLabelFontFace: FONT, dataLabelFontSize: 7.6, dataLabelColor: C.ink, dataLabelPosition: 'outEnd',
@@ -434,17 +435,19 @@
     const p = {
       band: meta.band || `03  일별 상세 (${idx}/${chunkTotal})`,
       title: `${label} 일별 판정 — 오전 / 오후`,
-      sub: `${period} · 날짜별 오전(00–11시)·오후(12–23시) 판정과 파고·시정·풍속 · Open은 주의 판정 포함`,
+      sub: `${period} · ${meta.monthLine ? meta.monthLine + ' · ' : ''}오전(00–11시)·오후(12–23시) 판정 · Open은 주의 판정 포함`,
     };
     const s = frame(pptx, p, page, total, docName, dateStr);
 
     const rows = [[
-      th('날짜'), th('오전'), th('오후'), th('최대 파고'), th('최저 시정'), th('최대 풍속 / 돌풍'), th('판정 사유 (Closed)'),
+      th('날짜'), th('오전'), th('오후'), th('최대 파고'), th('시정 / 이슬점차'), th('최대 풍속 / 돌풍'), th('판정 사유 (Closed)'),
     ]];
     chunk.forEach(d => {
       const slots = [d.am, d.pm].filter(x => x && x.status);
       const wave = Math.max(...slots.map(x => (x.wave && x.wave.high !== null && x.wave.high !== undefined) ? Number(x.wave.high) : -1));
       const visList = slots.map(x => (x.fog && x.fog.min_visibility !== null && x.fog.min_visibility !== undefined) ? Number(x.fog.min_visibility) : null).filter(v => v !== null);
+      // 과거 구간은 시정 관측값이 없어 이슬점차로 해무를 추정한다 — 표에 근거를 함께 남긴다
+      const spreadList = slots.map(x => (x.fog && x.fog.min_dewpoint_spread !== null && x.fog.min_dewpoint_spread !== undefined) ? Number(x.fog.min_dewpoint_spread) : null).filter(v => v !== null);
       const wind = Math.max(...slots.map(x => (x.wind && x.wind.max !== null && x.wind.max !== undefined) ? Number(x.wind.max) : -1));
       const gust = Math.max(...slots.map(x => (x.wind && x.wind.gust_max !== null && x.wind.gust_max !== undefined) ? Number(x.wind.gust_max) : -1));
       const reasons = [];
@@ -458,7 +461,8 @@
         cell(d.am),
         cell(d.pm),
         td(wave >= 0 ? m1(wave) : '—', { bold: wave >= 2.5 }),
-        td(visList.length ? visF(Math.min(...visList)) : '—'),
+        td(visList.length ? visF(Math.min(...visList))
+          : (spreadList.length ? `이슬점차 ${Math.min(...spreadList).toFixed(1)}℃` : '—'), { fontSize: 7.8 }),
         td(wind >= 0 ? `${ms1(wind)} / ${ms1(gust)}` : '—'),
         td(reasons.length ? reasons.join(' · ') : '—', { align: 'left', fontSize: 7.8, color: reasons.length ? C.gray : C.gray2 }),
       ]);
@@ -474,7 +478,7 @@
       fill: { color: C.white }, autoPage: false,
     });
 
-    txt(s, '※ 판정이 있는 날짜만 표시 · 최대 파고는 씨텍상황판 시트(없으면 기상청 예보·해상모델), 시정은 해무 판정 근거, 풍속·돌풍은 Open-Meteo 10m 기준입니다.', {
+    txt(s, '※ 판정이 있는 날짜만 표시 · 최대 파고는 씨텍상황판 시트(없으면 기상청 예보·해상모델) · 과거 구간은 시정 관측값이 없어 이슬점차(℃)로 해무를 추정 · 풍속·돌풍은 Open-Meteo 10m 기준입니다.', {
       x: L, y: 17.55, w: IN, h: 0.75, fontSize: 7.4, color: C.gray, valign: 'top', lineSpacing: 10,
     });
   }
@@ -788,7 +792,7 @@
     const pages = [];
     if (want.s1) pages.push({ kind: 'summary' });
     if (want.s2) pages.push({ kind: 'causes' });
-    if (want.s3) pages.push({ kind: 'monthly' });
+    if (want.s3 && !monthsSel) pages.push({ kind: 'monthly' });
 
     if (monthsSel && want.s3 && days.length > 0) {
       const rowsPerPage = 20;
@@ -801,7 +805,13 @@
     }
     numberPages(pages);
 
-    const base = { st, label, period, archiveNote, chartMonths, docName, dateStr };
+    const monthLine = monthsSel
+      ? monthsSel.map(m => {
+        const r = st.months[m - 1];
+        return `${m}월 Closed ${r.closed}/${r.slots}슬롯(${p1(r.closed, r.slots)}%)`;
+      }).join(' · ')
+      : '';
+    const base = { st, label, period, archiveNote, chartMonths, docName, dateStr, monthLine };
     renderPages(pptx, pages, base);
 
     return {
