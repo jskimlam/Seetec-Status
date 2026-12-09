@@ -47,7 +47,7 @@
     if (libPromise) return libPromise;
     libPromise = new Promise((res, rej) => {
       const sc = document.createElement('script');
-      sc.src = 'assets/vendor/pptxgen.bundle.js?v=46';
+      sc.src = 'assets/vendor/pptxgen.bundle.js?v=47';
       sc.async = true;
       sc.onload = () => (window.PptxGenJS ? res() : rej(new Error('PPT 라이브러리 초기화 실패')));
       sc.onerror = () => { libPromise = null; rej(new Error('PPT 라이브러리를 불러오지 못했습니다(네트워크).')); };
@@ -228,11 +228,15 @@
     const openVals = chartMonths.map(m => m.open);
     const closedVals = chartMonths.map(m => m.closed);
     const yMax = niceMax(Math.max(1, ...openVals, ...closedVals));
+    // 개월 수가 적으면 차트 폭을 줄여 막대가 지나치게 넓어지지 않게 한다
+    const cats = chartMonths.length;
+    const chartW = Math.min(IN, Math.max(12.6, 6.2 + cats * 2.6));
+    const chartX = L + (IN - chartW) / 2;
     s.addChart(pptx.ChartType.bar, [
       { name: 'Open (운항 가능)', labels: months.map(m => `${m}월`), values: openVals },
       { name: 'Closed (폐쇄)', labels: months.map(m => `${m}월`), values: closedVals },
     ], {
-      x: I(L), y: I(5.60), w: I(IN), h: I(8.55),
+      x: I(chartX), y: I(5.60), w: I(chartW), h: I(8.55),
       barDir: 'col', barGrouping: 'clustered',
       barGapWidthPct: Math.round(Math.min(230, (40 * 12) / Math.max(1, chartMonths.length))),
       chartColors: [C.open, C.closed],

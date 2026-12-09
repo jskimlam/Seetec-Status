@@ -8,7 +8,7 @@
  *       ② 실패·지연일 때만 직전 캐시로 폴백 (구버전 캐시 고착 방지)
  *       외부 도메인(MarineTraffic 지도 iframe 등)은 건드리지 않고 그대로 통과.
  */
-const VERSION = 'v46';
+const VERSION = 'v47';
 const CACHE = 'seetec-status-' + VERSION;
 const OFFLINE_TIMEOUT = 4000;
 
@@ -16,10 +16,10 @@ const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/style.css?v=46',
-  './assets/app.js?v=46',
-  './assets/ppt-export.js?v=46',
-  './assets/vendor/pptxgen.bundle.js?v=46',
+  './assets/style.css?v=47',
+  './assets/app.js?v=47',
+  './assets/ppt-export.js?v=47',
+  './assets/vendor/pptxgen.bundle.js?v=47',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
