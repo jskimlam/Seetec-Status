@@ -47,7 +47,7 @@
     if (libPromise) return libPromise;
     libPromise = new Promise((res, rej) => {
       const sc = document.createElement('script');
-      sc.src = 'assets/vendor/pptxgen.bundle.js?v=43';
+      sc.src = 'assets/vendor/pptxgen.bundle.js?v=44';
       sc.async = true;
       sc.onload = () => (window.PptxGenJS ? res() : rej(new Error('PPT 라이브러리 초기화 실패')));
       sc.onerror = () => { libPromise = null; rej(new Error('PPT 라이브러리를 불러오지 못했습니다(네트워크).')); };
@@ -352,7 +352,7 @@
     ], {
       shape: pptx.ShapeType.rect, x: I(12.35), y: I(boxY), w: I(14.28), h: I(14.62 - boxY),
       fill: { color: C.box }, line: { color: C.box, width: 0.25 },
-      align: 'left', valign: 'top', margin: [10, 10, 8, 12], lineSpacing: 12.5,
+      align: 'left', valign: 'middle', margin: [10, 10, 8, 12], lineSpacing: 13,
     });
 
     // 주요 시사점
@@ -602,7 +602,7 @@
     ], {
       shape: pptx.ShapeType.rect, x: I(12.35), y: I(boxY), w: I(14.28), h: I(14.55 - boxY),
       fill: { color: C.box }, line: { color: C.box, width: 0.25 },
-      align: 'left', valign: 'top', margin: [10, 10, 8, 12], lineSpacing: 12.5,
+      align: 'left', valign: 'middle', margin: [10, 10, 8, 12], lineSpacing: 13,
     });
 
     txt(s, '※ 원인 분류: 파고·해무·강풍 중 한 가지만 해당하면 그 원인, 두 가지 이상 겹치면 복합, 시트 「종합판정」 M열 수동판정은 수동.', {

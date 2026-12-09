@@ -1117,6 +1117,7 @@ body.ppt-lock{overflow:hidden}
   border-color:rgba(var(--accent-rgb),.65);color:var(--txt);box-shadow:0 1px 8px rgba(0,0,0,.16);
 }
 .ppt-row{display:flex;align-items:center;gap:8px;margin-top:7px}
+.ppt-row[hidden],.ppt-quick[hidden],.ppt-note[hidden]{display:none}
 .ppt-lb{flex:0 0 28px;font-size:10px;font-weight:900;color:var(--txt-3)}
 .ppt-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
 .ppt-chips .chip{font-size:10.5px;padding:4px 8px}
