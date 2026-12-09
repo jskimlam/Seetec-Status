@@ -606,9 +606,9 @@ footer ul{margin:8px 0 0;padding-left:15px}
 .st-plotwrap{position:relative;flex:1 1 auto;min-height:0}
 .st-grid{position:absolute;inset:0;pointer-events:none;background-image:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px calc(100% / 4))}
 .st-cols{position:relative;display:flex;align-items:flex-end;height:100%;gap:3px;padding:0 2px}
-.st-col{display:flex;flex:1 1 0;min-width:44px;height:100%;align-items:flex-end;justify-content:center;gap:3px}
+.st-col{display:flex;flex:1 1 0;min-width:44px;height:100%;align-items:flex-end;justify-content:center;gap:5px}
 .st-bar{
-  position:relative;flex:1 1 0;max-width:20px;min-height:2px;border-radius:4px 4px 1px 1px;
+  position:relative;flex:1 1 0;max-width:26px;min-height:2px;border-radius:4px 4px 1px 1px;
   transition:filter .15s;
 }
 .st-bar:hover{filter:brightness(1.12)}
@@ -725,12 +725,11 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .st-tbl th,.st-tbl td{padding:5px 4px}
   /* 390px: 표를 가로 스크롤 없이 한 화면에 — 주요 원인은 두 줄로 */
   .st-tbl{table-layout:fixed;width:100%;min-width:0;font-size:9.5px}
-  .st-tbl thead th:nth-child(1){width:11%}
-  .st-tbl thead th:nth-child(2){width:13%}
-  .st-tbl thead th:nth-child(3){width:18%}
-  .st-tbl thead th:nth-child(4){width:15%}
-  .st-tbl thead th:nth-child(5){width:19%}
-  .st-tbl thead th:nth-child(6){width:24%}
+  .st-tbl thead th:nth-child(1){width:10%}
+  .st-tbl thead th:nth-child(2){width:20%}
+  .st-tbl thead th:nth-child(3){width:19%}
+  .st-tbl thead th:nth-child(4){width:17%}
+  .st-tbl thead th:nth-child(5){width:34%}
   .st-tbl th,.st-tbl td{padding:5px 3px;white-space:normal;overflow-wrap:anywhere}
   .st-tbl thead th{font-size:8.5px;letter-spacing:-.2px;line-height:1.2}
   .st-tbl td.cause{white-space:normal;max-width:none;font-size:8.5px;line-height:1.35;text-align:left}
@@ -1069,4 +1068,84 @@ footer ul{margin:8px 0 0;padding-left:15px}
   @media (max-width: 559px) {
     .topbar { padding-top: calc(6px + env(safe-area-inset-top, 0px)); }
   }
+}
+
+/* ---------- 📥 회사 PPT 다운로드 (롯데케미칼 양식 .pptx) ---------- */
+.btn.ppt-open{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  width:100%;margin-top:9px;padding:9px 12px;font-size:12px;font-weight:900;
+  border-radius:10px;letter-spacing:-.1px;
+  background:linear-gradient(180deg,rgba(var(--accent-rgb),.26),rgba(var(--accent-rgb),.10));
+  border-color:rgba(var(--accent-rgb),.55);
+}
+.btn.ppt-open em{font-style:normal;font-size:9.5px;font-weight:800;color:var(--txt-3);letter-spacing:.2px}
+body.ppt-lock{overflow:hidden}
+
+.ppt-wrap{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center}
+.ppt-bg{position:absolute;inset:0;background:rgba(6,12,22,.66)}
+.ppt-modal{
+  position:relative;width:100%;max-width:540px;max-height:92vh;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,var(--card),var(--card-2));color:var(--txt);
+  border:1px solid var(--line-2);border-radius:16px 16px 0 0;
+  box-shadow:0 -10px 44px rgba(0,0,0,.48);overflow:hidden;
+}
+.ppt-hd{display:flex;align-items:flex-start;gap:10px;padding:14px 15px 11px;border-bottom:1px solid var(--line)}
+.ppt-hd-t{min-width:0;flex:1 1 auto}
+.ppt-hd-t h3{margin:0;font-size:14px;font-weight:900;letter-spacing:-.3px}
+.ppt-hd-t p{margin:3px 0 0;font-size:10px;line-height:1.5;color:var(--txt-3);font-weight:700}
+.ppt-x{
+  flex:0 0 auto;width:30px;height:30px;border-radius:9px;border:1px solid var(--line-2);
+  background:rgba(var(--tint),.10);color:var(--txt);font-size:13px;cursor:pointer;line-height:1;
+}
+.ppt-x:hover{background:rgba(var(--tint),.2)}
+.ppt-body{padding:12px 15px 15px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.ppt-sec{border:1px solid var(--line);border-radius:12px;padding:11px 11px 12px;background:rgba(var(--tint),.04)}
+.ppt-sec h4{margin:0 0 9px;font-size:11.5px;font-weight:900;color:var(--txt);display:flex;align-items:center;gap:6px}
+.ppt-sec h4 span{
+  display:inline-grid;place-items:center;width:16px;height:16px;border-radius:5px;
+  background:rgba(var(--accent-rgb),.5);color:#fff;font-size:9.5px;font-weight:900;
+}
+.ppt-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
+.ppt-modes button{
+  border:1px solid var(--line);background:rgba(var(--tint),.08);color:var(--txt-2);
+  border-radius:8px;padding:7px 4px;font-size:11px;font-weight:800;cursor:pointer;transition:.12s;
+}
+.ppt-modes button:hover{background:rgba(var(--tint),.16);color:var(--txt)}
+.ppt-modes button.on{
+  background:linear-gradient(180deg,rgba(var(--accent-rgb),.32),rgba(var(--accent-rgb),.14));
+  border-color:rgba(var(--accent-rgb),.65);color:var(--txt);box-shadow:0 1px 8px rgba(0,0,0,.16);
+}
+.ppt-row{display:flex;align-items:center;gap:8px;margin-top:7px}
+.ppt-lb{flex:0 0 28px;font-size:10px;font-weight:900;color:var(--txt-3)}
+.ppt-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.ppt-chips .chip{font-size:10.5px;padding:4px 8px}
+.ppt-chips .chip.fm{min-width:40px;justify-content:center;font-variant-numeric:tabular-nums}
+.ppt-quick{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.ppt-quick .chip{font-size:10px;padding:3px 7px}
+.ppt-note{
+  margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);
+  font-size:10px;line-height:1.55;color:var(--txt-2);font-weight:700;
+}
+.ppt-note b{color:var(--txt);font-weight:900}
+.ppt-note b.cl{color:var(--slot-closed-txt)}
+.ppt-note .warn{color:var(--warn-txt);font-weight:800}
+.ppt-chk{display:flex;align-items:flex-start;gap:8px;padding:7px 0;font-size:11px;font-weight:700;color:var(--txt-2);cursor:pointer}
+.ppt-chk + .ppt-chk{border-top:1px solid var(--line)}
+.ppt-chk input{flex:0 0 auto;width:15px;height:15px;margin:1px 0 0;accent-color:rgba(var(--accent-rgb),.85)}
+.ppt-chk b{color:var(--txt);font-weight:900}
+.ppt-status{font-size:10.5px;line-height:1.55;color:var(--txt-3);font-weight:800;padding:2px 2px 0}
+.ppt-status.ok{color:var(--slot-open-txt)}
+.ppt-status.err{color:var(--slot-closed-txt)}
+.ppt-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.ppt-actions .btn{padding:8px 14px;font-size:12px}
+.btn.primary{
+  background:linear-gradient(180deg,rgba(var(--accent-rgb),.55),rgba(var(--accent-rgb),.3));
+  border-color:rgba(var(--accent-rgb),.75);color:var(--txt);font-weight:900;
+}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.primary.busy{opacity:.7;cursor:progress}
+@media(max-width:559px){
+  .ppt-modal{max-height:94vh}
+  .ppt-body{gap:10px;padding:10px 12px 14px}
+  .ppt-modes button{font-size:10.5px;padding:7px 2px}
 }

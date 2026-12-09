@@ -775,15 +775,15 @@
   const PHYS = { '파고': 'wave', '해무': 'fog', '강풍': 'wind' };
   let lastLineW = 0;
 
-  /* 슬롯 하나의 닫힘·주의 원인 → 파고 / 해무 / 강풍 / 복합 / 수동 */
+  /* 슬롯 하나의 Closing 원인 → 파고 / 해무 / 강풍 / 복합 / 수동 (Closed 슬롯만) */
   function causeKey(slot) {
-    if (!slot || !slot.status || slot.status === 'Open') return null;
+    if (!slot || slot.status !== 'Closed') return null;
     if (slot.manual) return 'manual';
     const hit = Object.create(null);
     (slot.reasons || []).forEach(r => { if (PHYS[r]) hit[PHYS[r]] = 1; });
     const keys = Object.keys(hit);
     if (keys.length === 1) return keys[0];
-    return 'multi';            // 두 가지 이상 겹칩니다. 특보·도선만인 경우도 복합으로 묶습니다.
+    return 'multi';            // 두 가지 이상 겹침 · 특보·도선만으로 닫힌 경우도 복합
   }
 
   /* 통계 기준 날짜 — 오늘 이후 예보일은 집계에서 뺀다(아카이브는 전 구간) */
@@ -792,45 +792,50 @@
     return Object.keys(IDX).sort().map(k => IDX[k]).filter(d => d && d.date <= t);
   }
 
-  function computeStats() {
+  /* 통계 집계 — 📊 연간 통계와 회사 PPT(.pptx) 내보내기가 함께 쓴다.
+     Caution(주의)은 '운항 가능' 판정이므로 Open에 포함한다 → Open + Closed = 평가 슬롯 */
+  function aggregateDays(days) {
     const zero = () => ({ wave: 0, fog: 0, wind: 0, multi: 0, manual: 0 });
-    const rows = Array.from({ length: 12 }, (_, i) => ({
-      month: i + 1, days: 0, slots: 0, open: 0, caution: 0, closed: 0, causes: zero(),
+    const months = Array.from({ length: 12 }, (_, i) => ({
+      month: i + 1, days: 0, slots: 0, open: 0, closed: 0, causes: zero(),
     }));
-    const causes = zero(), causeC = zero(), causeA = zero();
-    let days = 0, slots = 0, open = 0, caution = 0, closed = 0;
-    let closedDays = 0, cautionDays = 0, fogSlots = 0, windSlots = 0, waveSlots = 0, nonWaveSlots = 0;
+    const causes = zero();
+    let dN = 0, slots = 0, open = 0, closed = 0, closedDays = 0;
+    let fogSlots = 0, windSlots = 0, waveSlots = 0, nonWaveSlots = 0;
 
-    statsDays().forEach(d => {
-      const row = rows[Number(d.date.slice(5, 7)) - 1];
-      let has = false, anyClosed = false, anyCaution = false;
+    (days || []).forEach(d => {
+      if (!d || !d.date) return;
+      const row = months[Number(d.date.slice(5, 7)) - 1];
+      if (!row) return;
+      let has = false, anyClosed = false;
       ['am', 'pm'].forEach(k => {
         const s = d[k];
         if (!s || !s.status) return;
         has = true; row.slots++; slots++;
         if (s.status === 'Closed') { row.closed++; closed++; anyClosed = true; }
-        else if (s.status === 'Caution') { row.caution++; caution++; anyCaution = true; }
-        else { row.open++; open++; }
-
+        else { row.open++; open++; }                     // Open · Caution → 운항 가능
+        if (s.status !== 'Closed') return;               // 원인 집계는 실제 닫힌 슬롯만
         const rs = s.reasons || [];
-        if (rs.includes('해무')) { fogSlots++; }
-        if (rs.includes('강풍')) { windSlots++; }
-        if (rs.includes('파고')) { waveSlots++; }
+        if (rs.includes('해무')) fogSlots++;
+        if (rs.includes('강풍')) windSlots++;
+        if (rs.includes('파고')) waveSlots++;
         if (rs.includes('해무') || rs.includes('강풍')) nonWaveSlots++;
-
         const ck = causeKey(s);
-        if (!ck) return;
-        row.causes[ck]++; causes[ck]++;
-        if (s.status === 'Closed') causeC[ck]++; else causeA[ck]++;
+        if (ck) { row.causes[ck]++; causes[ck]++; }
       });
-      if (has) { days++; row.days++; }
+      if (!has) return;
+      dN++; row.days++;
       if (anyClosed) closedDays++;
-      if (anyCaution) cautionDays++;
     });
 
-    return { rows, days, slots, open, caution, closed, causes, causeC, causeA,
-      closedDays, cautionDays, fogSlots, windSlots, waveSlots, nonWaveSlots };
+    return {
+      days: dN, slots, open, closed, closedDays,
+      fogSlots, windSlots, waveSlots, nonWaveSlots, causes, months,
+    };
   }
+
+  const computeStats = () => aggregateDays(statsDays());
+  const rateOf = (a, b) => (b ? (a * 100) / b : 0);
 
   const niceMax = (v) => {
     if (!(v > 0)) return 1;
@@ -839,25 +844,24 @@
     return Math.ceil((v * 1.1) / 50) * 50;
   };
 
-  /* 월별 막대 — Open / Caution / Closed 건수 + 숫자 라벨 */
+  /* 월별 막대 — Open(운항 가능) / Closed 2계열 + 슬롯 수 라벨 */
   function stBarChart(st) {
-    const mx = Math.max(1, ...st.rows.map(r => Math.max(r.open, r.caution, r.closed)));
+    const mx = Math.max(1, ...st.months.map(r => Math.max(r.open, r.closed)));
     const top = niceMax(mx);
     const yax = [1, 0.75, 0.5, 0.25, 0]
       .map(f => `<span style="bottom:${f * 100}%">${Math.round(top * f)}</span>`).join('');
-    const nameOf = { open: 'Open', caution: 'Caution', closed: 'Closed' };
-    const cols = st.rows.map(r => {
+    const cols = st.months.map(r => {
       if (!r.slots) {
         return '<div class="st-col"><div class="st-bar zero" style="height:0" title="' + r.month + '월 자료 없음"></div></div>';
       }
-      const bar = (cls, v) => {
+      const bar = (cls, v, name) => {
         const h = v ? Math.max(3, (v / top) * 100) : 0;
         return `<div class="st-bar ${cls}${v ? '' : ' zero'}" style="height:${h}%"`
-          + ` title="${r.month}월 ${nameOf[cls]} ${v}슬롯">${v ? `<i class="st-num">${v}</i>` : ''}</div>`;
+          + ` title="${r.month}월 ${name} ${v}슬롯"><i class="st-num">${v}</i></div>`;
       };
-      return `<div class="st-col">${bar('open', r.open)}${bar('caution', r.caution)}${bar('closed', r.closed)}</div>`;
+      return `<div class="st-col">${bar('open', r.open, 'Open')}${bar('closed', r.closed, 'Closed')}</div>`;
     }).join('');
-    const mlabs = st.rows.map(r => `<span>${r.month}</span>`).join('');
+    const mlabs = st.months.map(r => `<span>${r.month}</span>`).join('');
 
     return `<div class="st-chart-bars">
         <div class="st-yax"><div class="st-yax-in">${yax}</div></div>
@@ -867,8 +871,8 @@
         </div></div>
       </div>
       <div class="st-legend">
-        <span><i class="open"></i>Open</span><span><i class="caution"></i>Caution</span><span><i class="closed"></i>Closed</span>
-        <span style="color:var(--txt-3);font-weight:700">막대 위 숫자 = 슬롯 수</span>
+        <span><i class="open"></i>Open 운항 가능</span><span><i class="closed"></i>Closed 폐쇄</span>
+        <span style="color:var(--txt-3);font-weight:700">막대 위 숫자 = 슬롯 수 · Open은 주의(Caution) 판정 포함</span>
       </div>`;
   }
 
@@ -892,12 +896,12 @@
     lastLineW = cw;
     const H = 300, padL = 34, padR = 40, padT = 30, padB = 34;
     const iw = W - padL - padR, ih = H - padT - padB, base = padT + ih;
-    const cntMax = niceMax(Math.max(0, ...st.rows.map(r => r.closed)));
+    const cntMax = niceMax(Math.max(0, ...st.months.map(r => r.closed)));
     const X = (i) => padL + (iw * i) / 11;
     const yR = (p) => padT + ih * (1 - p / 100);
     const yC = (c) => padT + ih * (1 - c / cntMax);
 
-    const P = st.rows.map((r, i) => {
+    const P = st.months.map((r, i) => {
       const rate = r.slots ? (r.closed * 100) / r.slots : 0;
       return { r, rate, x: X(i), yr: yR(rate), yc: yC(r.closed) };
     });
@@ -963,11 +967,11 @@
     if (sub) {
       sub.textContent = ST.mode === 'line'
         ? '실선 = 월별 Closed 비율(%) · 점선 = Closed 건수 · 숫자는 각 월 값'
-        : '오전·오후 슬롯 건수 · 막대 위 숫자 = 슬롯 수';
+        : 'Open(운항 가능) · Closed 슬롯 건수 · 막대 위 숫자 = 슬롯 수';
     }
   }
 
-  /* 원인별 비중 — 스택 바 + 원인별 막대 */
+  /* 원인별 비중 — 실제 닫힌 슬롯(Closed)만 스택 바 + 원인별 막대 */
   function stCausesHTML(st) {
     const total = CAUSES.reduce((a, c) => a + st.causes[c.key], 0);
     const max = Math.max(1, ...CAUSES.map(c => st.causes[c.key]));
@@ -983,7 +987,7 @@
         <div class="st-cause-top">
           <span class="st-ci">${c.icon}</span>
           <span class="st-cn">${c.name}</span>
-          <span class="st-cm">Closed ${st.causeC[c.key] ?? 0} · Caution ${st.causeA[c.key] ?? 0} · ${c.desc}</span>
+          <span class="st-cm">${c.desc}</span>
           <span class="st-cv">${n}<em>슬롯</em></span>
           <span class="st-cp cz-${c.key}">${p.toFixed(1)}%</span>
         </div>
@@ -996,11 +1000,11 @@
       <div class="st-note">
         원인 분류 · 파고·해무·강풍 중 <b>한 가지만</b> 해당하면 그 원인, <b>두 가지 이상</b> 겹치면 복합,
         시트 <code>종합판정</code> M열 <b>수동판정</b>은 수동으로 묶었습니다. 특보·도선만으로 닫힌 슬롯은 복합에 포함됩니다.
-        비중은 Closed·Caution 슬롯 ${total}개 기준입니다.
+        비중은 <b>실제 폐쇄(Closed) 슬롯 ${total}개</b> 기준입니다.
       </div>`;
   }
 
-  /* 월별 상세 표 — 월 | Open | Caution | Closed | 가동률 | 주요 원인 */
+  /* 월별 상세 표 — 월 | Open | Closed | 가동률 | 주요 Closing 원인 */
   function monthCause(row) {
     const list = CAUSES.map(c => ({ name: c.name, n: row.causes[c.key] }))
       .filter(x => x.n > 0).sort((a, b) => b.n - a.n);
@@ -1012,25 +1016,24 @@
   }
 
   function stTableHTML(st) {
-    const body = st.rows.map(r => {
+    const body = st.months.map(r => {
       const mc = monthCause(r);
       if (!r.slots) {
-        return `<tr><th scope="row">${r.month}월</th><td class="none" colspan="5">자료 없음</td></tr>`;
+        return `<tr><th scope="row">${r.month}월</th><td class="none" colspan="4">자료 없음</td></tr>`;
       }
       return `<tr><th scope="row">${r.month}월</th>
-        <td class="open">${r.open}</td><td class="caution">${r.caution}</td><td class="closed">${r.closed}</td>
-        <td class="rate">${(r.open * 100 / r.slots).toFixed(1)}%</td>
+        <td class="open">${r.open}</td><td class="closed">${r.closed}</td>
+        <td class="rate">${rateOf(r.open, r.slots).toFixed(1)}%</td>
         <td class="cause" title="${esc(mc.title)}">${esc(mc.text)}</td></tr>`;
     }).join('');
-    const all = { causes: st.causes };
-    const mc = monthCause(all);
+    const mc = monthCause({ causes: st.causes });
     return `<div class="st-tbl-wrap"><table class="st-tbl">
-        <thead><tr><th scope="col">월</th><th scope="col">Open</th><th scope="col">Caution</th>
-          <th scope="col">Closed</th><th scope="col">가동률(%)</th><th scope="col">주요 원인</th></tr></thead>
+        <thead><tr><th scope="col">월</th><th scope="col">Open</th>
+          <th scope="col">Closed</th><th scope="col">가동률(%)</th><th scope="col">주요 Closing 원인</th></tr></thead>
         <tbody>${body}</tbody>
         <tfoot><tr><th scope="row">합계</th>
-          <td>${st.open}</td><td>${st.caution}</td><td>${st.closed}</td>
-          <td>${st.slots ? (st.open * 100 / st.slots).toFixed(1) : '0.0'}%</td>
+          <td>${st.open}</td><td>${st.closed}</td>
+          <td>${rateOf(st.open, st.slots).toFixed(1)}%</td>
           <td class="cause" style="text-align:left" title="${esc(mc.title)}">${esc(mc.text)}</td></tr></tfoot>
       </table></div>`;
   }
@@ -1044,26 +1047,25 @@
     if (tt) tt.textContent = `${y}년 연간 통계`;
     if (sub) {
       sub.innerHTML = `${esc(HISTORY.start || '')} ~ ${isArchive() ? esc(HISTORY.end || '') : '오늘'} · `
-        + `평가 ${st.days}일 · ${st.slots}슬롯 · `
+        + `평가 ${st.days}일 · ${st.slots}슬롯 · Open ${rateOf(st.open, st.slots).toFixed(1)}% / Closed ${rateOf(st.closed, st.slots).toFixed(1)}% · `
         + (isArchive() ? '아카이브(파고 보정 추정 · 특보·도선 미반영)' : '시트 · 기상청 · 해상모델 종합');
     }
-    const rate = (n) => (st.slots ? (n * 100 / st.slots).toFixed(1) : '0.0') + '%';
+    const pct = (n) => rateOf(n, st.slots).toFixed(1) + '%';
     const kpis = $('#stKpis');
     if (kpis) {
       kpis.innerHTML = `
         <div class="kpi"><div class="k">평가 슬롯</div><div class="v">${st.slots}<em>슬롯</em></div><div class="s">${st.days}일 × 2 (AM·PM)</div></div>
-        <div class="kpi open"><div class="k">Open 정상</div><div class="v">${st.open}<em>슬롯</em></div><div class="s">${rate(st.open)}</div></div>
-        <div class="kpi caution"><div class="k">Caution 주의</div><div class="v">${st.caution}<em>슬롯</em></div><div class="s">${rate(st.caution)}</div></div>
-        <div class="kpi closed"><div class="k">Closed 폐쇄</div><div class="v">${st.closed}<em>슬롯</em></div><div class="s">${rate(st.closed)}</div></div>
-        <div class="kpi"><div class="k">폐쇄·주의 일수</div><div class="v">${st.closedDays}<em>일</em></div><div class="s">Caution ${st.cautionDays}일</div></div>
-        <div class="kpi fog"><div class="k">해무·강풍 포착</div><div class="v">${st.nonWaveSlots}<em>슬롯</em></div><div class="s">해무 ${st.fogSlots} · 강풍 ${st.windSlots}</div></div>`;
+        <div class="kpi open"><div class="k">Open 운항 가능</div><div class="v">${st.open}<em>슬롯</em></div><div class="s">가동률 ${pct(st.open)}</div></div>
+        <div class="kpi closed"><div class="k">Closed 폐쇄</div><div class="v">${st.closed}<em>슬롯</em></div><div class="s">전체의 ${pct(st.closed)}</div></div>
+        <div class="kpi"><div class="k">폐쇄 일수</div><div class="v">${st.closedDays}<em>일</em></div><div class="s">하루라도 Closed면 집계</div></div>
+        <div class="kpi fog"><div class="k">해무·강풍 폐쇄</div><div class="v">${st.nonWaveSlots}<em>슬롯</em></div><div class="s">해무 ${st.fogSlots} · 강풍 ${st.windSlots}</div></div>`;
     }
     stDrawChart(st);
     const cs = $('#stCauses');
     if (cs) cs.innerHTML = stCausesHTML(st);
     const csub = $('#stCauseSub');
     if (csub) {
-      csub.textContent = `Closed·Caution 슬롯 ${st.closed + st.caution}개 기준 · 한 원인은 그 원인, 겹치면 복합`;
+      csub.textContent = `실제 폐쇄(Closed) 슬롯 ${st.closed}개 기준 · 한 원인은 그 원인, 겹치면 복합`;
     }
     const tb = $('#stTable');
     if (tb) tb.innerHTML = stTableHTML(st);
@@ -1304,6 +1306,27 @@
       console.error(e);
     }
   }
+
+  /* ------------------------------------------------ 외부(회사 PPT 내보내기)용 API */
+  async function loadYearData(y) {
+    if (y === thisYear()) return HISTORY_MAIN || await getJSON('data/history.json');
+    if (ARCH[y]) return ARCH[y];
+    const d = await getJSON(`data/archive-${y}.json`);
+    ARCH[y] = d;
+    return d;
+  }
+
+  window.SeetecStats = {
+    years: () => YEARS.slice(),
+    currentYear: () => thisYear(),
+    isArchive: (y) => ARCHIVE_YEARS.includes(y),
+    today: () => todayISO(),
+    loadYear: loadYearData,
+    aggregate: aggregateDays,
+    causeKey,
+    causes: CAUSES.map(c => ({ key: c.key, name: c.name, icon: c.icon, desc: c.desc })),
+    fmt: { num, meter, ms, vis },
+  };
 
   wire();
   applyTheme(currentTheme());

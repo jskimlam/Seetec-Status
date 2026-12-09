@@ -12,7 +12,7 @@
 <title>대산 씨텍 포트 클로징 판정 · SEETEC Status</title>
 <meta name="description" content="대산항 씨텍(SEETEC) 부두 종합 포트 클로징 판정 — 파고·해무·강풍·기상특보·도선예보를 묶어 오전/오후 Open·Caution·Closed 판정을 달력 한 화면에서 보여줍니다. 2023~2025 아카이브와 대산항·여수 중흥부두 AIS 지도를 함께 봅니다.">
 <script>try{var th=localStorage.getItem('seetec-theme');if(th==='dark'||th==='light'||th==='steel')document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
-<link rel="stylesheet" href="assets/style.css?v=41">
+<link rel="stylesheet" href="assets/style.css?v=42">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -139,6 +139,9 @@
         </div>
         <div class="years st-years" id="statsYears" role="tablist" aria-label="통계 연도 선택"></div>
       </div>
+      <button class="btn ppt-open" id="pptOpen" type="button">
+        <span aria-hidden="true">📥</span> 회사 PPT 다운로드 <em>.pptx</em>
+      </button>
     </div>
 
     <div class="st-kpis" id="stKpis"></div>
@@ -146,8 +149,8 @@
     <div class="card st-card">
       <div class="st-card-hd">
         <div>
-          <h3>월별 Open / Caution / Closed</h3>
-          <p class="st-sub" id="stChartSub">오전·오후 슬롯 건수 기준</p>
+          <h3>월별 Open / Closed</h3>
+          <p class="st-sub" id="stChartSub">Open(운항 가능) · Closed 슬롯 건수</p>
         </div>
         <div class="st-toggle" role="group" aria-label="그래프 형태">
           <button class="st-tg on" type="button" data-chart="bars" aria-pressed="true">막대</button>
@@ -160,8 +163,8 @@
     <div class="card st-card">
       <div class="st-card-hd">
         <div>
-          <h3>원인별 비중</h3>
-          <p class="st-sub" id="stCauseSub">Closed · Caution 슬롯 기준</p>
+          <h3>원인별 비중 (Closed)</h3>
+          <p class="st-sub" id="stCauseSub">Closed 슬롯 기준</p>
         </div>
       </div>
       <div id="stCauses"></div>
@@ -227,7 +230,57 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=41"></script>
+<!-- 📥 회사 PPT 다운로드 모달 (롯데케미칼 보고서 양식) -->
+<div class="ppt-wrap" id="pptWrap" hidden>
+  <div class="ppt-bg" data-ppt-close></div>
+  <div class="ppt-modal" role="dialog" aria-modal="true" aria-labelledby="pptTitle">
+    <div class="ppt-hd">
+      <div class="ppt-hd-t">
+        <h3 id="pptTitle">📥 회사 PPT 다운로드</h3>
+        <p>롯데케미칼 보고서 양식 · A4 가로 27.517 × 19.05cm · PowerPoint에서 바로 고치는 네이티브 차트·표</p>
+      </div>
+      <button class="ppt-x" type="button" data-ppt-close aria-label="닫기">✕</button>
+    </div>
+    <div class="ppt-body">
+      <section class="ppt-sec">
+        <h4><span>1</span> 기간</h4>
+        <div class="ppt-modes" id="pptModes" role="tablist" aria-label="기간 모드">
+          <button class="on" type="button" role="tab" aria-selected="true" data-ppt-mode="year">연간 전체</button>
+          <button type="button" role="tab" aria-selected="false" data-ppt-mode="months">월별 선택</button>
+          <button type="button" role="tab" aria-selected="false" data-ppt-mode="multi">다년간 비교</button>
+        </div>
+        <div class="ppt-row" id="pptYearRow"><span class="ppt-lb">연도</span><div class="ppt-chips" id="pptYears"></div></div>
+        <div class="ppt-row" id="pptMonthRow" hidden><span class="ppt-lb">월</span><div class="ppt-chips" id="pptMonths"></div></div>
+        <div class="ppt-quick" id="pptQuick" hidden>
+          <button type="button" class="chip f" data-ppt-quick="this">이번 달</button>
+          <button type="button" class="chip f" data-ppt-quick="last3">최근 3개월</button>
+          <button type="button" class="chip f" data-ppt-quick="h1">상반기</button>
+          <button type="button" class="chip f" data-ppt-quick="h2">하반기</button>
+          <button type="button" class="chip f" data-ppt-quick="all">전체</button>
+          <button type="button" class="chip f" data-ppt-quick="none">전체 해제</button>
+        </div>
+        <div class="ppt-note" id="pptNote"></div>
+        <div class="ppt-note multi" id="pptMultiNote" hidden>2023~2025년은 아카이브로 파고가 해상모델 보정 추정값입니다(특보·도선 미반영).</div>
+      </section>
+
+      <section class="ppt-sec">
+        <h4><span>2</span> 포함 슬라이드</h4>
+        <label class="ppt-chk"><input type="checkbox" id="pptS1" checked><span><b>종합 요약</b> · KPI + 월별 Open/Closed 차트</span></label>
+        <label class="ppt-chk"><input type="checkbox" id="pptS2" checked><span><b>원인별 비중</b> · 파고·해무·강풍·복합·수동 (도넛 차트 + 표)</span></label>
+        <label class="ppt-chk"><input type="checkbox" id="pptS3" checked><span><b>월별 상세</b> · 월별 표 (월별 선택 시 일별 상세 표 추가)</span></label>
+      </section>
+
+      <div class="ppt-status" id="pptStatus">기간과 슬라이드를 고른 뒤 [PPTX 만들기]를 누르세요.</div>
+      <div class="ppt-actions">
+        <button class="btn" type="button" data-ppt-close>취소</button>
+        <button class="btn primary" id="pptGo" type="button">📥 PPTX 만들기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js?v=42"></script>
+<script src="assets/ppt-export.js?v=42"></script>
 <script>
   // PWA: 홈 화면에 추가하면 주소창 없는 standalone으로 실행 (설치 조건: manifest + 아이콘 + 이 워커)
   if ('serviceWorker' in navigator) {
