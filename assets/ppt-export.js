@@ -47,7 +47,7 @@
     if (libPromise) return libPromise;
     libPromise = new Promise((res, rej) => {
       const sc = document.createElement('script');
-      sc.src = 'assets/vendor/pptxgen.bundle.js?v=45';
+      sc.src = 'assets/vendor/pptxgen.bundle.js?v=46';
       sc.async = true;
       sc.onload = () => (window.PptxGenJS ? res() : rej(new Error('PPT 라이브러리 초기화 실패')));
       sc.onerror = () => { libPromise = null; rej(new Error('PPT 라이브러리를 불러오지 못했습니다(네트워크).')); };
@@ -349,7 +349,8 @@
         ? busiest.map(m => `${m.month}월 ${m.closed}슬롯(${p1(m.closed, m.slots)}%)`).join('  ·  ')
         : '폐쇄 없음', options: { fontFace: FONT, fontSize: 9.2, bold: true, color: C.navy, breakLine: true } },
       { text: '파고성 폐쇄(2.5m 이상)는 겨울·봄철 서해중부 북쪽 안먼바다에서 집중되고, 해무는 3~7월 새벽·오전 시간대에 몰리는 경향을 보입니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
-      { text: '복합은 파고와 강풍(또는 특보·도선 취소)이 겹친 슬롯으로, 단일 원인 대비 접안 중단 시간이 길게 나타납니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink } },
+      { text: '복합은 파고와 강풍(또는 특보·도선 취소)이 겹친 슬롯으로, 단일 원인 대비 접안 중단 시간이 길게 나타납니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
+      { text: '수동은 시트 「종합판정」 M열에 수동 판정이 입력된 슬롯만 집계합니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink } },
     ], {
       shape: pptx.ShapeType.rect, x: I(12.35), y: I(boxY), w: I(14.28), h: I(14.62 - boxY),
       fill: { color: C.box }, line: { color: C.box, width: 0.25 },
@@ -597,14 +598,15 @@
     });
 
     const boxY = 3.92 + 0.74 * rows.length + 0.45;
-    s.addShape(pptx.ShapeType.rect, { x: I(12.35), y: I(boxY), w: I(14.28), h: I(14.55 - boxY), fill: { color: C.box }, line: { color: C.line, width: 0.5 } });
+    s.addShape(pptx.ShapeType.rect, { x: I(12.35), y: I(boxY), w: I(14.28), h: I(14.45 - boxY), fill: { color: C.box }, line: { color: C.line, width: 0.5 } });
     s.addText([
       { text: '해석 포인트', options: { fontFace: FONT, fontSize: 8.6, bold: true, color: C.blue, breakLine: true } },
       { text: '· 파고성 폐쇄는 연도별 편차가 크고(겨울철 한파·풍랑), 해무는 3~7월에 집중됩니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
       { text: '· 아카이브(2023~2025)는 특보·도선 취소가 반영되지 않아 실제보다 Closed 가 적게 잡힐 수 있습니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
-      { text: '· 복합은 파고+강풍(또는 특보·도선)이 겹친 슬롯입니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink } },
+      { text: '· 복합은 파고+강풍(또는 특보·도선)이 겹친 슬롯입니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
+      { text: '· 수동은 시트 「종합판정」 M열 수동 판정이 입력된 슬롯만 집계합니다(현재 수동 판정 없음).', options: { fontFace: FONT, fontSize: 8.2, color: C.ink } },
     ], {
-      shape: pptx.ShapeType.rect, x: I(12.35), y: I(boxY), w: I(14.28), h: I(14.55 - boxY),
+      shape: pptx.ShapeType.rect, x: I(12.35), y: I(boxY), w: I(14.28), h: I(14.45 - boxY),
       fill: { color: C.box }, line: { color: C.box, width: 0.25 },
       align: 'left', valign: 'middle', margin: [10, 10, 8, 12], lineSpacing: 13,
     });
@@ -655,22 +657,27 @@
     s.addTable(rows, {
       x: I(L), y: I(3.92), w: I(IN),
       colW: [I(2.40), I(2.30), I(2.20), I(2.70), I(2.20), I(2.40), I(2.60), I(2.40), I(6.54)],
-      rowH: Array(rows.length).fill(I(0.80)),
+      rowH: Array(rows.length).fill(I(0.88)),
       fontFace: FONT, fontSize: 8.6, color: C.ink, valign: 'middle', align: 'center',
       border: { type: 'solid', color: C.line2, pt: 0.5 }, fill: { color: C.white }, autoPage: false,
     });
 
-    const boxY = 3.92 + 0.80 * rows.length + 0.60;
-    s.addShape(pptx.ShapeType.rect, { x: I(L), y: I(boxY), w: I(IN), h: I(17.30 - boxY), fill: { color: C.box }, line: { color: C.line, width: 0.5 } });
+    const boxY = 3.92 + 0.88 * rows.length + 0.55;
+    s.addShape(pptx.ShapeType.rect, { x: I(L), y: I(boxY), w: I(IN), h: I(14.55 - boxY), fill: { color: C.box }, line: { color: C.line, width: 0.5 } });
     s.addText([
       { text: '데이터 기준', options: { fontFace: FONT, fontSize: 8.6, bold: true, color: C.blue, breakLine: true } },
       { text: '· 2026년: 「씨텍상황판」 시트 파고 + 기상청 서해중부 북쪽 안먼바다 예보 + 해무·바람(Open-Meteo) 종합 판정.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
       { text: '· 2023~2025년: 시트가 없어 해상모델 파고를 2026년 분포로 보정한 추정값 · 특보·도선 미반영(과소 계상 가능).', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
-      { text: '· Caution(주의)은 운항 가능 판정으로 보아 Open에 포함했습니다. 판정은 참고용이며 실제 결정은 씨텍 부두·도선사 판단을 따릅니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink } },
+      { text: '· Caution(주의)은 운항 가능 판정으로 보아 Open에 포함했습니다. 판정은 참고용이며 실제 결정은 씨텍 부두·도선사 판단을 따릅니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
+      { text: '· 가동률(%) = Open 슬롯 ÷ 평가 슬롯. 폐쇄 일수는 하루라도 Closed 판정이 있으면 1일로 셉니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink } },
     ], {
-      shape: pptx.ShapeType.rect, x: I(L), y: I(boxY), w: I(IN), h: I(17.30 - boxY),
+      shape: pptx.ShapeType.rect, x: I(L), y: I(boxY), w: I(IN), h: I(14.55 - boxY),
       fill: { color: C.box }, line: { color: C.box, width: 0.25 },
-      align: 'left', valign: 'top', margin: [10, 12, 8, 14], lineSpacing: 12.5,
+      align: 'left', valign: 'middle', margin: [10, 12, 8, 14], lineSpacing: 13,
+    });
+
+    txt(s, '※ 4개년 연속 비교는 데이터 기준이 다른 구간(시트 기반 2026년 / 모델 보정 아카이브 2023~2025년)을 함께 보여줍니다. 추세 해석 시 이 차이를 감안해 주세요.', {
+      x: L, y: 15.00, w: IN, h: 1.20, fontSize: 7.6, color: C.gray, valign: 'top', lineSpacing: 10.5,
     });
   }
 
