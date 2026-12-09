@@ -12,7 +12,7 @@
 <title>대산 씨텍 포트 클로징 판정 · SEETEC Status</title>
 <meta name="description" content="대산항 씨텍(SEETEC) 부두 종합 포트 클로징 판정 — 파고·해무·강풍·기상특보·도선예보를 묶어 오전/오후 Open·Caution·Closed 판정을 달력 한 화면에서 보여줍니다. 2023~2025 아카이브와 대산항·여수 중흥부두 AIS 지도를 함께 봅니다.">
 <script>try{var th=localStorage.getItem('seetec-theme');if(th==='dark'||th==='light'||th==='steel')document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
-<link rel="stylesheet" href="assets/style.css?v=37">
+<link rel="stylesheet" href="assets/style.css?v=38">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -43,6 +43,13 @@
 
 <main class="wrap">
 
+  <!-- 보기 전환: 달력 현황 ↔ 연간 통계 -->
+  <nav class="viewbar" id="viewbar" role="tablist" aria-label="보기 전환">
+    <button class="viewtab on" type="button" role="tab" aria-selected="true" data-view="cal"><span aria-hidden="true">📅</span>달력 현황</button>
+    <button class="viewtab" type="button" role="tab" aria-selected="false" data-view="stats"><span aria-hidden="true">📊</span>연간 통계</button>
+  </nav>
+
+  <div id="calView">
   <!-- 상단 1줄 요약 바 -->
   <section class="ov card" id="overview" aria-label="오늘 요약">
     <div class="skel"></div>
@@ -120,6 +127,56 @@
       <div class="detail-panel card" id="detailPanel" aria-live="polite"></div>
     </aside>
   </div>
+  </div><!-- /#calView -->
+
+  <!-- 📊 연간 통계 (보고용) -->
+  <section id="statsView" class="stats-view" aria-label="연간 통계" hidden>
+    <div class="card st-hd-card">
+      <div class="st-hd-row">
+        <div class="st-hd-ttl">
+          <h2 id="stTitle">연간 통계</h2>
+          <p class="st-sub" id="stSub"></p>
+        </div>
+        <div class="years st-years" id="statsYears" role="tablist" aria-label="통계 연도 선택"></div>
+      </div>
+    </div>
+
+    <div class="st-kpis" id="stKpis"></div>
+
+    <div class="card st-card">
+      <div class="st-card-hd">
+        <div>
+          <h3>월별 Open / Caution / Closed</h3>
+          <p class="st-sub" id="stChartSub">오전·오후 슬롯 건수 기준</p>
+        </div>
+        <div class="st-toggle" role="group" aria-label="그래프 형태">
+          <button class="st-tg on" type="button" data-chart="bars" aria-pressed="true">막대</button>
+          <button class="st-tg" type="button" data-chart="line" aria-pressed="false">Closing 추세선</button>
+        </div>
+      </div>
+      <div id="stChart"></div>
+    </div>
+
+    <div class="card st-card">
+      <div class="st-card-hd">
+        <div>
+          <h3>원인별 비중</h3>
+          <p class="st-sub" id="stCauseSub">Closed · Caution 슬롯 기준</p>
+        </div>
+      </div>
+      <div id="stCauses"></div>
+    </div>
+
+    <div class="card st-card">
+      <div class="st-card-hd">
+        <div>
+          <h3>월별 상세</h3>
+          <p class="st-sub">가동률 = Open 슬롯 ÷ 평가 슬롯</p>
+        </div>
+      </div>
+      <div id="stTable"></div>
+    </div>
+  </section>
 
   <footer>
     <h4>데이터 출처</h4>
@@ -170,7 +227,7 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=37"></script>
+<script src="assets/app.js?v=38"></script>
 <script>
   // PWA: 홈 화면에 추가하면 주소창 없는 standalone으로 실행 (설치 조건: manifest + 아이콘 + 이 워커)
   if ('serviceWorker' in navigator) {
