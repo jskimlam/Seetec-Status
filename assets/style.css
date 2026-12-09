@@ -725,6 +725,10 @@ footer ul{margin:8px 0 0;padding-left:15px}
   .st-tbl th,.st-tbl td{padding:5px 4px}
 }
 
+@media(min-width:560px){
+  .viewbar{max-width:430px;margin-top:8px}
+}
+
 /* ---------- responsive ---------- */
 /* 폴드8 커버화면·일반 모바일(<560px): 1열 + 날짜 탭 하단 시트 유지 */
 @media(max-width:559px){

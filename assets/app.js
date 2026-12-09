@@ -890,7 +890,7 @@
     const cw = (host && host.clientWidth) || 720;
     const W = Math.max(600, Math.round(cw));
     lastLineW = cw;
-    const H = 300, padL = 34, padR = 40, padT = 26, padB = 34;
+    const H = 300, padL = 34, padR = 40, padT = 30, padB = 34;
     const iw = W - padL - padR, ih = H - padT - padB, base = padT + ih;
     const cntMax = niceMax(Math.max(0, ...st.rows.map(r => r.closed)));
     const X = (i) => padL + (iw * i) / 11;
@@ -934,8 +934,9 @@
       marks += `<circle class="st-pt-cnt" cx="${p.x}" cy="${p.yc.toFixed(1)}" r="2.7">`
         + `<title>${p.r.month}월 Closed ${p.r.closed}슬롯</title></circle>`;
       marks += `<text class="st-lb-r" x="${p.x}" y="${(p.yr - 9).toFixed(1)}" text-anchor="middle">${Math.round(p.rate)}%</text>`;
-      const dy = Math.abs(p.yc - p.yr) < 20 ? 22 : 15;
-      marks += `<text class="st-lb-c" x="${p.x}" y="${(p.yc + dy).toFixed(1)}" text-anchor="middle">${p.r.closed}</text>`;
+      // 건수 라벨은 점이 비율선보다 위면 위쪽, 아니면 아래쪽에 두어 두 라벨이 겹치지 않게 한다
+      const ly = p.yc < p.yr - 4 ? p.yc - 8 : p.yc + 14;
+      marks += `<text class="st-lb-c" x="${p.x}" y="${ly.toFixed(1)}" text-anchor="middle">${p.r.closed}</text>`;
     });
     const xl = P.map(p => `<text class="st-xlab" x="${p.x}" y="${H - 12}" text-anchor="middle">${p.r.month}</text>`).join('');
 
