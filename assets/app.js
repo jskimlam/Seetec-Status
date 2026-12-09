@@ -1028,7 +1028,7 @@
         <thead><tr><th scope="col">월</th><th scope="col">Open</th><th scope="col">Caution</th>
           <th scope="col">Closed</th><th scope="col">가동률(%)</th><th scope="col">주요 원인</th></tr></thead>
         <tbody>${body}</tbody>
-        <tfoot><tr><th scope="row">연간 합계</th>
+        <tfoot><tr><th scope="row">합계</th>
           <td>${st.open}</td><td>${st.caution}</td><td>${st.closed}</td>
           <td>${st.slots ? (st.open * 100 / st.slots).toFixed(1) : '0.0'}%</td>
           <td class="cause" style="text-align:left" title="${esc(mc.title)}">${esc(mc.text)}</td></tr></tfoot>
