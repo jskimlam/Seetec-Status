@@ -389,7 +389,7 @@
       <span>해무 추가 <b class="c-fog">${mm.fog_extra_days}일</b></span>
       <span>강풍 추가 <b class="c-wind">${mm.wind_extra_days}일</b></span>
       <span class="bar">|</span>
-      <span>올해 종합 <b class="c-closed">${tot.closed_days}일</b> vs 파고단독 <b class="c-wave">${tot.wave_closed_days}일</b></span>
+      <span>${archKind() === 'current' ? '올해 종합' : archKind() === 'forecast' ? '예보 구간' : '연간 종합'} <b class="c-closed">${tot.closed_days}일</b> vs 파고단독 <b class="c-wave">${tot.wave_closed_days}일</b></span>
       ${S.filter !== 'all' ? `<span class="ms-f">필터 ${matched}일</span>` : ''}`
       : `${S.month}월 자료가 아직 없습니다.`;
     markScroll($('#filters'));
@@ -1439,6 +1439,7 @@
       LATEST = l;
       HISTORY_MAIN = h;
       refreshYearList();
+      Object.keys(ARCH).forEach(k => { if (Number(k) > thisYear()) delete ARCH[k]; });   // 다음 해 예보 캐시는 새로고침 때 다시 만든다
       S.year = thisYear();
       ARCH[S.year] = h;
       HISTORY = h;
