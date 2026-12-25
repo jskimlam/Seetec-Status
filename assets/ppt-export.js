@@ -190,6 +190,35 @@
       .slice(0, n);
   }
 
+  /* ------------------------------------------------ 연도 구분(모델 추정 / 실측 아카이브 / 현재 / 예보) */
+  function yearRole(y) {
+    const a = window.SeetecStats;
+    if (a && a.archKind) return a.archKind(y);
+    return y >= 2026 ? 'current' : 'model';
+  }
+  function yearRoleLabel(y) {
+    const r = yearRole(y);
+    return r === 'model' ? '아카이브·추정' : r === 'measured' ? '아카이브' : r === 'forecast' ? '예보' : '현재';
+  }
+  /* 모델 보정 추정 연도(2023~2025) 묶음 표기 — 예: '2023~2025년' (숫자 배열·{year,role} 배열 둘 다 허용) */
+  function modelSpan(years) {
+    const ys = years.filter(y => {
+      const yy = (y && typeof y === 'object') ? y.year : y;
+      const role = (y && typeof y === 'object' && y.role) ? y.role : yearRole(yy);
+      return role === 'model';
+    }).map(y => (y && typeof y === 'object') ? y.year : y);
+    if (!ys.length) return '';
+    const a = ys[0], b = ys[ys.length - 1];
+    return a === b ? `${a}년` : `${a}~${b}년`;
+  }
+  function sourceLine(year) {
+    const r = yearRole(year);
+    if (r === 'model') return '출처: 시트 없음 — Open-Meteo 해상모델 파고(2026년 시트 분포 보정 추정) · 기상 재분석 · 특보·도선 미반영. ';
+    if (r === 'measured') return '출처: 「씨텍상황판」 시트 · 기상청 서해중부 남쪽 안쪽먼바다 예보 · Open-Meteo 해상모델(참고) · 기상특보·도선예보. ';
+    if (year === 2026) return '출처: 「2026 씨텍상황판」 시트 · 기상청 서해중부 남쪽 안쪽먼바다 예보 · Open-Meteo 해상모델(참고). ';
+    return '출처: 기상청 서해중부 남쪽 안쪽먼바다 예보 · Open-Meteo 해상모델(보완) · 기상특보·도선예보. ';
+  }
+
   /* ------------------------------------------------ 1. 종합 요약 슬라이드 */
   function slideSummary(pptx, meta) {
     const { st, label, period, archiveNote, chartMonths, page, total, dateStr, docName } = meta;
@@ -275,7 +304,7 @@
 
     const note = '※ Open은 주의(Caution) 판정을 포함한 운항 가능 슬롯이며, Open + Closed = 평가 슬롯입니다. '
       + '판정 기준: 파고 2.5m(주의 2.0m)·최대풍속 14m/s·돌풍 18m/s·시정 1km. '
-      + (archiveNote || '출처: 「2026 씨텍상황판」 시트 · 기상청 서해중부 남쪽 안쪽먼바다 예보 · Open-Meteo 해상모델(참고). ');
+      + (archiveNote || sourceLine(meta.year));
     txt(s, note + '판정은 참고용이며 실제 접안·운항 결정은 씨텍 부두와 도선사 판단을 따릅니다.', {
       x: L, y: 16.20, w: IN, h: 2.10, fontSize: 7.6, color: C.gray, valign: 'top', lineSpacing: 10.5,
     });
@@ -491,22 +520,25 @@
   /* ------------------------------------------------ 다년 비교 전용 슬라이드 */
   function slideMultiSummary(pptx, meta) {
     const { years, page, total, dateStr, docName } = meta;
+    const y0 = years[0].year, y1 = years[years.length - 1].year;
+    const mSpan = modelSpan(years);
     const p = {
       band: meta.band,
-      title: '2023~2026년 대산 씨텍 포트 클로징 비교',
-      sub: `연도별 Closed 비율과 월별 추이 · 평가 슬롯 기준 · 2023~2025년은 아카이브(파고 보정 추정)`,
+      title: `${y0}~${y1}년 대산 씨텍 포트 클로징 비교`,
+      sub: `연도별 Closed 비율과 월별 추이 · 평가 슬롯 기준 · ${mSpan ? mSpan + '은 아카이브(파고 보정 추정)' : ''}`,
     };
     const s = frame(pptx, p, page, total, docName, dateStr);
 
     const gap = 0.14, cw = (IN - gap * (years.length - 1)) / years.length;
     years.forEach((y, i) => {
       const st = y.st;
+      const role = y.role || yearRole(y.year);
       kpiCard(pptx, s, {
         x: L + i * (cw + gap), y: 3.55, w: cw, h: 1.55,
-        label: `${y.year}년 ${y.archive ? '(아카이브)' : '(현재)'}`,
+        label: `${y.year}년 (${yearRoleLabel(y.year)})`,
         value: `Closed ${p1(st.closed, st.slots)}%`, unit: '',
         sub: `Open ${st.open} · Closed ${st.closed} / ${st.slots}슬롯`,
-        bar: y.archive ? C.blue : C.navy, valueSize: 13.5,
+        bar: role === 'model' ? C.blue : role === 'measured' ? C.navy3 : C.navy, valueSize: 13.5,
       });
     });
 
@@ -537,7 +569,7 @@
     const first = years[0].st, last = years[years.length - 1].st;
     const msg = `${years[0].year}년 Closed ${p1(first.closed, first.slots)}% → ${years[years.length - 1].year}년 ${p1(last.closed, last.slots)}%로 `
       + `${p1(last.closed, last.slots) >= p1(first.closed, first.slots) ? '상승' : '하락'}했습니다. `
-      + `4개년 합산 평가 ${n0(meta.totalSt.slots)}슬롯 중 Closed ${n0(meta.totalSt.closed)}슬롯(${p1(meta.totalSt.closed, meta.totalSt.slots)}%)이며, `
+      + `${years.length}개년 합산 평가 ${n0(meta.totalSt.slots)}슬롯 중 Closed ${n0(meta.totalSt.closed)}슬롯(${p1(meta.totalSt.closed, meta.totalSt.slots)}%)이며, `
       + `가장 폐쇄가 많은 원인은 ${topCauses(meta.totalSt, 1).map(c => `${c.name} ${c.n}슬롯`)[0] || '—'}입니다.`;
     s.addShape(pptx.ShapeType.rect, { x: I(L), y: I(14.25), w: I(IN), h: I(1.70), fill: { color: C.navy2 }, line: { color: C.navy2, width: 0.25 } });
     s.addText([
@@ -549,23 +581,25 @@
       align: 'left', valign: 'middle', margin: [8, 12, 8, 14], lineSpacing: 13.5,
     });
 
-    txt(s, '※ 2023~2025년은 「씨텍상황판」 시트가 없어 Open-Meteo 해상모델 파고를 2026년 시트 파고 분포에 분위 보정한 추정값이며, 기상특보·도선예보는 반영되지 않았습니다. '
-      + '2026년은 시트·기상청 예보·해상모델 종합값입니다.', {
+    txt(s, `※ ${mSpan ? mSpan + '은' : '2023~2025년은'} 「씨텍상황판」 시트가 없어 Open-Meteo 해상모델 파고를 2026년 시트 파고 분포에 분위 보정한 추정값이며, 기상특보·도선예보는 반영되지 않았습니다. `
+      + `2026년 이후(2026년 아카이브 포함)는 시트·기상청 예보·해상모델 종합값입니다.`, {
       x: L, y: 16.15, w: IN, h: 2.20, fontSize: 7.6, color: C.gray, valign: 'top', lineSpacing: 10.5,
     });
   }
 
   function slideMultiCauses(pptx, meta) {
     const { years, page, total, dateStr, docName } = meta;
+    const nY = years.length;
+    const mSpan = modelSpan(years) || '2023~2025';
     const p = {
       band: meta.band,
       title: '연도별 Closed 원인 비교 — 파고 · 해무 · 강풍 · 복합 · 수동',
-      sub: `4개년 합산 폐쇄 ${meta.totalSt.closed}슬롯 기준`,
+      sub: `${nY}개년 합산 폐쇄 ${meta.totalSt.closed}슬롯 기준`,
     };
     const s = frame(pptx, p, page, total, docName, dateStr);
     const causes = api().causes.map(c => ({ ...c, n: meta.totalSt.causes[c.key] || 0 }));
 
-    txt(s, '[그림 2]  4개년 합산 원인 구성비', { x: L, y: 3.50, w: 11.2, h: 0.40, fontSize: 8.8, bold: true, color: C.navy, valign: 'middle' });
+    txt(s, `[그림 2]  ${nY}개년 합산 원인 구성비`, { x: L, y: 3.50, w: 11.2, h: 0.40, fontSize: 8.8, bold: true, color: C.navy, valign: 'middle' });
     if (meta.totalSt.closed > 0) {
       s.addChart(pptx.ChartType.doughnut, [{
         name: 'Closed 원인', labels: causes.map(c => c.name), values: causes.map(c => c.n),
@@ -593,9 +627,10 @@
     tot.push(td(n0(meta.totalSt.closed), { bold: true, fill: { color: 'E8EDF4' } }));
     rows.push(tot);
 
+    const yearColW = (14.28 - 3.10 - 1.90) / Math.max(1, nY);   // 4개년=2.32cm, 5개년=1.856cm
     s.addTable(rows, {
       x: I(12.35), y: I(3.92), w: I(14.28),
-      colW: [I(3.10), I(2.32), I(2.32), I(2.32), I(2.32), I(1.90)],
+      colW: [I(3.10)].concat(Array.from({ length: nY }, () => I(yearColW))).concat([I(1.90)]),
       rowH: Array(rows.length).fill(I(0.74)),
       fontFace: FONT, fontSize: 8.4, color: C.ink, valign: 'middle', align: 'center',
       border: { type: 'solid', color: C.line2, pt: 0.5 }, fill: { color: C.white }, autoPage: false,
@@ -606,7 +641,7 @@
     s.addText([
       { text: '해석 포인트', options: { fontFace: FONT, fontSize: 8.6, bold: true, color: C.blue, breakLine: true } },
       { text: '· 파고성 폐쇄는 연도별 편차가 크고(겨울철 한파·풍랑), 해무는 3~7월에 집중됩니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
-      { text: '· 아카이브(2023~2025)는 특보·도선 취소가 반영되지 않아 실제보다 Closed 가 적게 잡힐 수 있습니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
+      { text: `· 모델 보정 아카이브(${mSpan})는 특보·도선 취소가 반영되지 않아 실제보다 Closed 가 적게 잡힐 수 있습니다.` , options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
       { text: '· 복합은 파고+강풍(또는 특보·도선)이 겹친 슬롯입니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
       { text: '· 수동은 시트 「종합판정」 M열 수동 판정이 입력된 슬롯만 집계합니다(현재 수동 판정 없음).', options: { fontFace: FONT, fontSize: 8.2, color: C.ink } },
     ], {
@@ -634,9 +669,10 @@
     ]];
     years.forEach(y => {
       const st = y.st;
+      const role = y.role || yearRole(y.year);
       rows.push([
         td(`${y.year}년`, { bold: true, color: C.navy, fill: { color: C.box } }),
-        td(y.archive ? '아카이브' : '현재', { fontSize: 7.8, color: y.archive ? C.blue : C.green2 }),
+        td(yearRoleLabel(y.year), { fontSize: 7.8, color: role === 'model' ? C.blue : role === 'measured' ? C.navy3 : role === 'forecast' ? C.gray : C.green2 }),
         td(n0(st.days)),
         td(n0(st.slots)),
         td(n0(st.open), { bold: true, color: '2F6B2A' }),
@@ -670,8 +706,8 @@
     s.addShape(pptx.ShapeType.rect, { x: I(L), y: I(boxY), w: I(IN), h: I(14.55 - boxY), fill: { color: C.box }, line: { color: C.line, width: 0.5 } });
     s.addText([
       { text: '데이터 기준', options: { fontFace: FONT, fontSize: 8.6, bold: true, color: C.blue, breakLine: true } },
-      { text: '· 2026년: 「씨텍상황판」 시트 파고 + 기상청 서해중부 남쪽 안쪽먼바다 예보 + 해무·바람(Open-Meteo) 종합 판정.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
-      { text: '· 2023~2025년: 시트가 없어 해상모델 파고를 2026년 분포로 보정한 추정값 · 특보·도선 미반영(과소 계상 가능).', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
+      { text: '· 2026년 이후(실측 기반 · 아카이브 포함): 「씨텍상황판」 시트 파고 + 기상청 서해중부 남쪽 안쪽먼바다 예보 + 해무·바람(Open-Meteo) 종합 판정 · 특보·도선 반영.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
+      { text: `· ${modelSpan(years) || '2023~2025'}년: 시트가 없어 해상모델 파고를 2026년 분포로 보정한 추정값 · 특보·도선 미반영(과소 계상 가능).`, options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
       { text: '· Caution(주의)은 운항 가능 판정으로 보아 Open에 포함했습니다. 판정은 참고용이며 실제 결정은 씨텍 부두·도선사 판단을 따릅니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink, breakLine: true } },
       { text: '· 가동률(%) = Open 슬롯 ÷ 평가 슬롯. 폐쇄 일수는 하루라도 Closed 판정이 있으면 1일로 셉니다.', options: { fontFace: FONT, fontSize: 8.2, color: C.ink } },
     ], {
@@ -680,7 +716,7 @@
       align: 'left', valign: 'middle', margin: [10, 12, 8, 14], lineSpacing: 13,
     });
 
-    txt(s, '※ 4개년 연속 비교는 데이터 기준이 다른 구간(시트 기반 2026년 / 모델 보정 아카이브 2023~2025년)을 함께 보여줍니다. 추세 해석 시 이 차이를 감안해 주세요.', {
+    txt(s, `※ ${years.length}개년 연속 비교는 데이터 기준이 다른 구간(실측 기반 2026년~ / 모델 보정 아카이브 ${modelSpan(years) || '2023~2025'}년)을 함께 보여줍니다. 추세 해석 시 이 차이를 감안해 주세요.`, {
       x: L, y: 15.00, w: IN, h: 1.20, fontSize: 7.6, color: C.gray, valign: 'top', lineSpacing: 10.5,
     });
   }
@@ -757,7 +793,7 @@
       for (const y of A.years()) {
         const days = daysOf(await A.loadYear(y), null, today);
         if (!days.length) continue;
-        years.push({ year: y, archive: A.isArchive(y), st: A.aggregate(days) });
+        years.push({ year: y, archive: A.isArchive(y), role: yearRole(y), st: A.aggregate(days) });
         allDays.push(...days);
       }
       if (years.length < 2) throw new Error('비교할 연도 데이터가 2개 미만입니다.');
@@ -795,9 +831,14 @@
     const period = `${dot(days[0].date)} ~ ${dot(days[days.length - 1].date)}`;
     const label = monthsSel ? `${year}년 ${monthsSel.join('·')}월` : `${year}년`;
     const docName = `${label} 대산 씨텍 포트 클로징 통계`;
-    const archiveNote = A.isArchive(year)
+    const yRole = yearRole(year);
+    const archiveNote = yRole === 'model'
       ? '※ 이 보고서는 아카이브 구간으로, 「씨텍상황판」 시트가 없어 해상모델 파고를 2026년 시트 분포로 보정한 추정값입니다. 기상특보·도선예보는 반영되지 않았습니다. '
-      : '';
+      : yRole === 'measured'
+        ? `※ 이 보고서는 ${year}년 아카이브(실측 기반)로, 「씨텍상황판」 시트·기상청 해상예보·해상모델(보완)을 종합한 판정입니다. 기상특보·도선예보도 반영되었습니다. `
+        : yRole === 'forecast'
+          ? `※ ${year}년은 아직 연도가 시작되지 않아 현재 예보 범위(+7일) 자료만 있습니다. `
+          : '';
     const chartMonths = monthsSel ? st.months.filter(m => monthsSel.includes(m.month) && m.slots) : st.months;
 
     const pages = [];
@@ -822,7 +863,7 @@
         return `${m}월 Closed ${r.closed}/${r.slots}슬롯(${p1(r.closed, r.slots)}%)`;
       }).join(' · ')
       : '';
-    const base = { st, label, period, archiveNote, chartMonths, docName, dateStr, monthLine };
+    const base = { st, label, period, archiveNote, chartMonths, docName, dateStr, monthLine, year };
     renderPages(pptx, pages, base);
 
     return {
@@ -885,7 +926,10 @@
 
   function rangeLabel() {
     if (UI.mode === 'year') return `${UI.year}년 1월 ~ 12월 (연간 전체)`;
-    if (UI.mode === 'multi') return '2023 ~ 2026년 4개년 비교';
+    if (UI.mode === 'multi') {
+      const ys = A() ? A().years() : [2023, 2024, 2025, 2026];
+      return `${ys[0]} ~ ${ys[ys.length - 1]}년 다년 비교`;
+    }
     const ms = Array.from(UI.months).sort((a, b) => a - b);
     if (!ms.length) return '월을 하나 이상 선택하세요';
     const groups = [];
@@ -917,9 +961,13 @@
       if (my !== UI.token) return;
       const st = a.aggregate(days);
       if (!st.slots) { note.textContent = rangeLabel() + ' · 판정 데이터가 없습니다'; return; }
+      const roleWarn = UI.mode === 'multi' ? ''
+        : a.archKind(UI.year) === 'model' ? ' · <span class="warn">아카이브(파고 보정 추정)</span>'
+        : a.archKind(UI.year) === 'measured' ? ' · <span class="warn">아카이브(실측 기반)</span>'
+        : a.archKind(UI.year) === 'forecast' ? ' · <span class="warn">예보</span>' : '';
       note.innerHTML = `${rangeLabel()} · 평가 <b>${st.days}일 / ${st.slots}슬롯</b> · `
         + `Open <b>${st.open}</b>(${p1(st.open, st.slots)}%) · Closed <b class="cl">${st.closed}</b>(${p1(st.closed, st.slots)}%)`
-        + (a.isArchive(UI.year) && UI.mode !== 'multi' ? ' · <span class="warn">아카이브(파고 보정 추정)</span>' : '');
+        + roleWarn;
     } catch (e) {
       if (my === UI.token) note.textContent = rangeLabel() + ' · ' + e.message;
     }

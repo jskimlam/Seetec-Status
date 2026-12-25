@@ -47,6 +47,7 @@ HEADERS = [
 COL_M, COL_N = 13, 14          # 1-based: M, N
 VALID = ("Open", "Caution", "Closed")
 SLOTS = (("오전", "am"), ("오후", "pm"))
+SLOT_ORDER = {"오전": 0, "오후": 1}
 
 
 # ------------------------------------------------------------------ gog 호출
@@ -112,11 +113,48 @@ def _find_values(node) -> list | None:
 
 
 # ------------------------------------------------------------------ 시트 읽기/쓰기
+def _load_saved_values(env: dict) -> list | None:
+    """gog 가 큰 응답을 파일(tool-results/gog-*.txt)로 저장한 경우 그 파일에서 values 를 읽는다.
+
+    종합판정 탭 전체(733행, ~170KB)는 한 번에 stdout 으로 안 나오고
+    `data.values = {omitted: "list", items: N}` + `data.saved_to` 로만 온다.
+    """
+    if not isinstance(env, dict):
+        return None
+    data = env.get("data") if isinstance(env.get("data"), dict) else None
+    if not data or not data.get("saved_to"):
+        return None
+    saved = str(data["saved_to"])
+    cands = [Path(saved)]
+    if not Path(saved).is_absolute():
+        cands += [ROOT.parent.parent / saved, Path("/workspace") / saved, Path.cwd() / saved]
+    for p in cands:
+        try:
+            if not p.exists():
+                continue
+            txt = p.read_text(encoding="utf-8")
+            try:
+                d = json.loads(txt)
+            except json.JSONDecodeError:
+                d = json.loads(txt[txt.find("{"):])
+            got = _find_values(d)
+            if got is None and isinstance(d, dict):
+                got = (d.get("data") or {}).get("values")
+            if isinstance(got, list):
+                return got
+        except Exception:  # noqa: BLE001
+            continue
+    return None
+
+
 def read_tab(last_row: int = 1000) -> list[list[str]]:
     """종합판정 탭을 읽는다. Sheets 읽기 할당량(429)에 걸리면 Drive xlsx 내려받기로 우회."""
     try:
         env = gog(["sheets", "get", SHEET_ID, f"{TAB}!A1:O{last_row}"], readonly=True, tries=2, delay=5)
-        rows = _find_values(env) or []
+        rows = _find_values(env)
+        if rows is None:
+            rows = _load_saved_values(env)      # 큰 응답은 파일로 저장됨
+        rows = rows or []
         return [list(r) + [""] * (15 - len(r)) for r in rows]
     except GogError as e:
         if e.code in ("not_found", "invalid"):
@@ -456,6 +494,36 @@ def pull(overrides: dict | None = None, *, warn=print) -> dict:
     return stats
 
 
+def _row_key(row: list) -> tuple[str, str] | None:
+    """행의 (날짜, 구분) 키 — 종합판정 탭을 날짜+구분 기준으로 잇는 기준."""
+    if len(row) < 2:
+        return None
+    ds = norm_date(row[0])
+    slot = str(row[1] or "").strip()
+    return (ds, slot) if ds and slot in SLOT_ORDER else None
+
+
+def combine_with_sheet(rows: list[list], existing: list[list]) -> list[list]:
+    """기존 `종합판정` 탭 행(전년도 포함)을 보존한 채 날짜+구분 키로 upsert 후 정렬한다.
+
+    연도가 바뀌어 history.json 이 새 연도만 담게 돼도 기존 연도 행을 덮어쓰거나 지우지 않고
+    날짜+구분 기준으로 이어 붙인다(예: 2026-12-31 아래에 2027-01-01…).
+    A~L 열만 취급하고 M·N(수동판정·메모) 은 건드리지 않는다.
+    """
+    by_key: dict[tuple[str, str], list] = {}
+    for r in (existing or [])[1:]:
+        k = _row_key(r)
+        if not k:
+            continue
+        by_key[k] = [r[i] if i < len(r) else "" for i in range(12)]
+    for r in rows:
+        k = _row_key(r)
+        if k:
+            by_key[k] = r
+    ordered = sorted(by_key, key=lambda k: (k[0], SLOT_ORDER[k[1]]))
+    return [by_key[k] for k in ordered]
+
+
 def merged_rows() -> list[list]:
     """history(과거)+latest(예보) 를 날짜/슬롯 순으로 합쳐 A~L 값 행을 만든다."""
     history, latest = load_json("history.json"), load_json("latest.json")
@@ -507,21 +575,26 @@ def _n(v, nd: int = 1):
     return int(f) if nd == 0 else round(f, nd)
 
 
-def push(*, dry_run: bool = False) -> dict:
+def push(*, dry_run: bool = False, existing: list[list] | None = None) -> dict:
+    """앱 → 시트(A:L·O). 기존 탭 행을 읽어 전년도 행을 보존한 채 날짜+구분으로 잇는다."""
     rows = merged_rows()
     if not rows:
         raise SystemExit("쓸 행이 없습니다.")
-    end = len(rows) + 1
+    if existing is None:
+        existing = read_tab()
+    full = combine_with_sheet(rows, existing)
+    end = len(full) + 1
     formulas = [[f'=IF(M{r}<>"",M{r},K{r})'] for r in range(2, end + 1)]
 
-    stats = {"rows": len(rows), "first": rows[0][0], "last": rows[-1][0],
-             "range": f"2~{end}행"}
+    stats = {"rows": len(full), "merged": len(rows), "kept": max(0, len(existing) - 1),
+             "first": full[0][0], "last": full[-1][0], "range": f"2~{end}행"}
     if dry_run:
-        print(f"    (dry-run) A2:L{end} {len(rows)}행, O2:O{end} 수식")
-        print(f"    첫 행 {rows[0]} / 마지막 행 {rows[-1]}")
+        print(f"    (dry-run) A2:L{end} {len(full)}행(병합 {len(rows)}행 · 기존 {stats['kept']}행 보존), "
+              f"O2:O{end} 수식")
+        print(f"    첫 행 {full[0]} / 마지막 행 {full[-1]}")
         return stats
 
-    write_values(f"{TAB}!A2:L{end}", rows, raw=True)          # M·N 은 건드리지 않음
+    write_values(f"{TAB}!A2:L{end}", full, raw=True)          # M·N 은 건드리지 않음
     write_values(f"{TAB}!O2:O{end}", formulas, raw=False)
     return stats
 
@@ -643,14 +716,16 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         # 기본: pull → push (--pull-only 면 pull 까지만)
-        overrides = collect_overrides(read_tab())
+        existing = read_tab()
+        overrides = collect_overrides(existing)
         s = pull(overrides)
         print(f"[i] 수동판정 {s['overrides']}건({s['dates']}일) 반영 "
               f"— history {s['applied_history']}슬롯 / latest {s['applied_latest']}슬롯")
         if args.pull_only:
             return 0
-        p = push(dry_run=args.dry_run)
-        print(f"[i] 시트 쓰기 {p['rows']}행 ({p['first']} ~ {p['last']}) · 범위 {p['range']}")
+        p = push(dry_run=args.dry_run, existing=existing)
+        print(f"[i] 시트 쓰기 {p['rows']}행 ({p['first']} ~ {p['last']}) · 범위 {p['range']}"
+              f" (병합 {p['merged']}행 · 기존 {p['kept']}행 보존)")
         return 0
     except GogError as e:
         print(f"[!] gog 호출 실패({e.code or 'error'}): {e}")

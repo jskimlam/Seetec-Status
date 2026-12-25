@@ -8,8 +8,14 @@
 오전(00~11시) / 오후(12~23시) 슬롯별로 Open / Caution / Closed 를 판정한다.
 
 산출물
-  data/history.json : 2026-01-01 ~ 오늘 (연간 재판정 이력)
-  data/latest.json  : 오늘 ~ 오늘+7일 (현재·단기 예보 + 요약 통계)
+  data/history.json : <현재 연도(KST)>-01-01 ~ 오늘 (연간 재판정 이력)
+  data/latest.json  : 어제 ~ 오늘+7일 (현재·단기 예보 + 요약 통계 — 해를 넘기면 이듬해 1월 초까지 포함)
+  data/archive-YYYY.json : 연도가 바뀌면 직전 연도의 history.json 을 그대로 보존(자동 아카이브)
+
+연도 기준
+  YEAR 를 하드코딩하지 않고 실행 시점의 KST 연도(now_kst().date().year)를 쓴다.
+  1월 1일 첫 실행에서 직전 해 history.json 을 data/archive-YYYY.json 으로 남긴 뒤
+  새 연도의 history.json 을 1월 1일부터 다시 쓴다. (GitHub Actions 에서도 그대로 동작)
 
 사용
   python3 scripts/update_status.py            # 전체 갱신
@@ -41,7 +47,6 @@ except Exception:  # pragma: no cover
     PdfReader = None
 
 KST = timezone(timedelta(hours=9))
-YEAR = 2026
 FORECAST_DAYS = 7  # 오늘 + 7일
 
 # ---------------------------------------------------------------- 데이터 원천
@@ -106,6 +111,11 @@ def now_kst() -> datetime:
     return datetime.now(KST)
 
 
+def current_year(now: datetime | None = None) -> int:
+    """KST 기준 현재 연도 — 해가 바뀌면 자동으로 다음 해가 된다(하드코딩 없음)."""
+    return (now or now_kst()).astimezone(KST).date().year
+
+
 def iso(d: date) -> str:
     return d.isoformat()
 
@@ -152,8 +162,13 @@ def source_state(ok: bool, note: str = "", **extra) -> dict:
 
 
 # ---------------------------------------------------------------- 1) 파고: 씨텍상황판 시트
-def load_sheet(state: dict, offline_file: str | None = None) -> dict:
-    """{(date, '오전'|'오후'): {'low','high','status'}} — 읽기 전용."""
+def load_sheet(state: dict, offline_file: str | None = None, year: int | None = None) -> dict:
+    """{(date, '오전'|'오후'): {'low','high','status'}} — 읽기 전용.
+
+    GAS(SHEET_URL)는 지금 `시트1`(2026년)만 돌려준다 → 연도가 바뀌어도 오류 없이 {} 에서
+    시작해 기상청·해상모델 보완으로 판정이 이어진다. `year` 를 주면 그 해 행이 몇 개
+    왔는지 note 에 남겨 상태 확인에 쓴다.
+    """
     rows = []
     try:
         if offline_file and os.path.exists(offline_file):
@@ -186,6 +201,10 @@ def load_sheet(state: dict, offline_file: str | None = None) -> dict:
             }
         except Exception:  # noqa: BLE001
             continue
+    if year is not None:
+        n_year = sum(1 for (ds, _) in out if ds.startswith(f"{year}-"))
+        base = str(state.get("note") or "").strip()
+        state["note"] = (f"{base} · {year}년 {n_year}행" if base else f"{year}년 {n_year}행")
     return out
 
 
@@ -307,7 +326,7 @@ def _owm_payload(payload: dict) -> list[dict]:
 
 def load_openmeteo(now: datetime, state: dict) -> list[dict]:
     today = now.date()
-    start = date(YEAR, 1, 1)
+    start = date(today.year, 1, 1)
     hours: dict[tuple[str, int], dict] = {}
 
     # (a) 예보 API: 최근 과거 + 향후 (시정 포함)
@@ -759,6 +778,82 @@ def apply_manual(days: list[dict], overrides: dict) -> int:
     return applied
 
 
+# ---------------------------------------------------------------- 9) 연도 전환 아카이브
+def archive_previous_year(out_dir: str, now: datetime) -> str | None:
+    """연도가 바뀌면 직전 연도 history.json 을 data/archive-YYYY.json 으로 보존한다.
+
+    - 현재 history.json 의 year 가 now 의 연도보다 작을 때만 동작한다(2027-01-01 이후 첫 실행).
+    - 직전 history.json 이 그 해 마지막 날까지 못 갔으면 직전 latest.json 의 연말 꼬리로 채운다.
+    - archive-YYYY.json 이 이미 있으면 다시 쓰지 않는다(멱등 — GitHub Actions 매 실행 안전).
+    - 반환: 새로 아카이브를 만든 파일 경로(없으면 None).
+    """
+    hpath = os.path.join(out_dir, "history.json")
+    if not os.path.exists(hpath):
+        return None
+    try:
+        with open(hpath, encoding="utf-8") as f:
+            hist = json.load(f)
+    except Exception as e:  # noqa: BLE001
+        print(f"[!] 기존 history.json 읽기 실패 — 아카이브를 건너뜁니다: {e}")
+        return None
+
+    year = int(hist.get("year") or (hist.get("start") or "0000")[:4] or 0)
+    cur_year = now.astimezone(KST).date().year
+    if not year or year >= cur_year:
+        return None
+
+    apath = os.path.join(out_dir, f"archive-{year}.json")
+    if os.path.exists(apath):
+        return None
+
+    days: dict[str, dict] = {}
+    for d in hist.get("days") or []:
+        ds = str(d.get("date") or "")
+        if ds.startswith(f"{year}-"):
+            days[ds] = d
+
+    # 직전 latest.json 의 연말 꼬리(예: 12-30~12-31)로 빠진 날짜를 채운다.
+    lpath = os.path.join(out_dir, "latest.json")
+    if os.path.exists(lpath):
+        try:
+            with open(lpath, encoding="utf-8") as f:
+                latest_prev = json.load(f)
+            for d in latest_prev.get("days") or []:
+                ds = str(d.get("date") or "")
+                if ds.startswith(f"{year}-") and ds not in days:
+                    days[ds] = d
+        except Exception as e:  # noqa: BLE001
+            print(f"[!] 직전 latest.json 읽기 실패(연말 꼬리 보충 생략): {e}")
+
+    ordered = [days[k] for k in sorted(days)]
+    if not ordered:
+        return None
+
+    last_day = date(year, 12, 31)
+    archive = {
+        "year": year,
+        "start": f"{year}-01-01",
+        "end": last_day.isoformat(),
+        "generated_at": hist.get("generated_at") or now.isoformat(timespec="seconds"),
+        "archived_at": now.isoformat(timespec="seconds"),
+        "archive": True,
+        "wave_source": "실측 기반(씨텍상황판 시트·기상청 해상예보·해상모델 종합)",
+        "wave_note": (
+            f"{year}년은 「씨텍상황판」 시트 파고를 우선 쓰고, 시트에 없는 날짜는 "
+            "기상청 단기예보(서해중부 남쪽 안쪽먼바다)와 Open-Meteo 해상모델로 보완해 "
+            "판정한 실제 이력입니다. 기상특보·도선예보도 함께 반영했습니다."
+        ),
+        "thresholds": TH,
+        "summary": build_summary(ordered, last_day),
+        "days": ordered,
+    }
+    os.makedirs(out_dir, exist_ok=True)
+    with open(apath, "w", encoding="utf-8") as f:
+        json.dump(archive, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"[i] {year}년 이력 {len(ordered)}일을 archive-{year}.json 으로 보존")
+    return apath
+
+
 # ---------------------------------------------------------------- main
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -772,11 +867,12 @@ def main() -> int:
 
     now = now_kst()
     today = now.date()
-    print(f"[i] 기준 시각 {now:%Y-%m-%d %H:%M} KST")
+    year = current_year(now)
+    print(f"[i] 기준 시각 {now:%Y-%m-%d %H:%M} KST · 기준 연도 {year}")
 
     states: dict = {}
     sheet = load_sheet(states.setdefault("sheet", {}),
-                       offline_file=args.sheet_file or None)
+                       offline_file=args.sheet_file or None, year=year)
     kma = load_kma(now, states.setdefault("kma", {}),
                    offline_file=args.kma_file if args.offline else None) if PdfReader else {}
     hours = load_openmeteo(now, states)
@@ -788,7 +884,7 @@ def main() -> int:
           f"/ 시간자료 {len(hours)}개 / 보조파고 {len(marine)}슬롯")
 
     buckets = slot_hours(hours)
-    start = date(YEAR, 1, 1)
+    start = date(year, 1, 1)
     end = today + timedelta(days=FORECAST_DAYS)
 
     days = []
@@ -818,7 +914,7 @@ def main() -> int:
     summary = build_summary(days, today)
 
     history = {
-        "year": YEAR,
+        "year": year,
         "start": iso(start),
         "end": iso(today),
         "generated_at": now.isoformat(timespec="seconds"),
@@ -835,7 +931,7 @@ def main() -> int:
         "generated_kst": now.strftime("%Y-%m-%d %H:%M"),
         "today": iso(today),
         "current_slot": current_slot,
-        "year": YEAR,
+        "year": year,
         "forecast_days": FORECAST_DAYS,
         "thresholds": TH,
         "inputs": {
@@ -863,6 +959,8 @@ def main() -> int:
     }
 
     os.makedirs(args.out, exist_ok=True)
+    # 해가 바뀌었으면 직전 연도 history.json 을 archive-YYYY.json 으로 먼저 보존한다.
+    archived = archive_previous_year(args.out, now)
     with open(os.path.join(args.out, "history.json"), "w", encoding="utf-8") as f:
         json.dump(history, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(args.out, "latest.json"), "w", encoding="utf-8") as f:
