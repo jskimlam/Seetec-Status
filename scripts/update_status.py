@@ -52,7 +52,7 @@ FORECAST_DAYS = 7  # 오늘 + 7일
 # ---------------------------------------------------------------- 데이터 원천
 SHEET_URL = (
     "https://script.google.com/macros/s/"
-    "AKfycbzLD2zu_d5fGBfruTV8IYS6FeGbI9x2t5ONinY4UvUJOqL2f8K4_7FVL5LokHp3N7b6/exec"
+    "AKfycbxluUodMltUZje6WgKbWZJNFYqCWIkCuzWNlrLomMXxchLvwP6uujAXg4f7aALQ4ozr/exec"
 )
 KMA_PDF_URL = "https://www.weather.go.kr/repositary/xml/fct/rpt_wid_day_{ymd}{hh}00_133.pdf"
 OPENMETEO_ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"
